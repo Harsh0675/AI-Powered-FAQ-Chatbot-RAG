@@ -47,6 +47,12 @@ Open http://localhost:5173. To try it, go to **Admin**, sign in with your token,
 
 Set `LLM_API_KEY` and `LLM_MODEL` (any OpenAI-compatible API, see `LLM_BASE_URL`) in `.env`. Without them the app quotes sentences from the best matching passage. With them, questions and matching passages are sent to that provider.
 
+## Deploy on Render
+
+`render.yaml` describes one web service that builds the chat page and serves it with the API. In Render choose **New > Blueprint** and pick this repository. Then open the service's **Environment** tab and copy the generated `ADMIN_TOKEN` to use the Admin screen.
+
+On the free plan the service sleeps when idle, and the SQLite database (including uploaded documents) is erased on each restart or deploy. Use a PostgreSQL `DATABASE_URL` to keep data.
+
 ## Tests
 
 ```powershell

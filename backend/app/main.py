@@ -1,10 +1,12 @@
 import secrets
 import time
 from collections import defaultdict, deque
+from pathlib import Path
 from typing import Literal
 
 from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session, selectinload, sessionmaker
@@ -211,5 +213,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         doc.status = "published" if action == "publish" else "retired"
         session.commit()
         return document_info(doc)
+
+    # Serve the built chat page, if present. Mounted last so the API routes win.
+    web = Path(__file__).resolve().parents[2] / "frontend" / "dist"
+    if web.is_dir():
+        app.mount("/", StaticFiles(directory=web, html=True), name="web")
 
     return app
