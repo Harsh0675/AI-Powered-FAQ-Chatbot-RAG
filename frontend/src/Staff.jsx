@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { api } from "./api.js";
 
 const SECTIONS = {
@@ -38,9 +38,9 @@ export default function Staff({ account, categories }) {
 
   const Panel = { Documents, Requests, Grievances, Analytics, Users, Audit }[section];
   return (
-    <section>
+    <section className="staff">
       <nav>{SECTIONS[role].map((name) => <button key={name} aria-current={section === name} onClick={() => setSection(name)}>{name}</button>)}</nav>
-      <Panel key={section} token={token} categories={categories} />
+      <div><Panel key={section} token={token} categories={categories} /></div>
     </section>
   );
 }
@@ -64,10 +64,53 @@ function useStaff(path, token) {
   return { data, error, run, alert: error && <p role="alert">{error}</p> };
 }
 
+// A searchable table with an optional status filter and an expandable row.
+function DataTable({ rows, columns, status, detail, open, empty }) {
+  const [search, setSearch] = useState("");
+  const [wanted, setWanted] = useState("");
+  if (!rows) return <p>Loading…</p>;
+  const statuses = status ? [...new Set(rows.map(status))] : [];
+  const words = search.trim().toLowerCase();
+  const shown = rows.filter((row) => (!wanted || status(row) === wanted)
+    && columns.some(([, , text]) => String(text?.(row) ?? "").toLowerCase().includes(words)));
+  return (
+    <>
+      <div className="row">
+        <input type="search" aria-label="Search this list" placeholder="Search" value={search} onChange={(e) => setSearch(e.target.value)} />
+        {status && (
+          <select aria-label="Filter by status" value={wanted} onChange={(e) => setWanted(e.target.value)}>
+            <option value="">All statuses</option>
+            {statuses.map((s) => <option key={s} value={s}>{s.replace("_", " ")}</option>)}
+          </select>
+        )}
+      </div>
+      {shown.length === 0 ? <p>{rows.length === 0 ? empty : "Nothing matches."}</p> : (
+        <div className="table">
+          <table>
+            <thead><tr>{columns.map(([title]) => <th key={title}>{title}</th>)}</tr></thead>
+            <tbody>
+              {shown.map((row, i) => (
+                <Fragment key={row.id ?? i}>
+                  <tr>{columns.map(([title, cell, text]) => <td key={title}>{cell ? cell(row) : text(row)}</td>)}</tr>
+                  {detail && open === row.id && <tr><td colSpan={columns.length}>{detail(row)}</td></tr>}
+                </Fragment>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </>
+  );
+}
+
+const plain = (status) => status.replace("_", " ");
+const when = (at) => new Date(`${at}Z`).toLocaleString();
+
 function Documents({ token, categories }) {
   const { data, run, alert } = useStaff("/admin/documents", token);
   const [preview, setPreview] = useState(null);
   const change = (id, action) => run(() => api(`/admin/documents/${id}/${action}`, { method: "POST", token }));
+  const toggle = (id) => run(async () => setPreview(preview?.id === id ? null : await api(`/admin/documents/${id}`, { token })));
 
   function upload(event) {
     event.preventDefault();
@@ -86,65 +129,90 @@ function Documents({ token, categories }) {
         <label>Title (use the same title to publish a new version)<input name="title" maxLength={200} /></label>
         <label>Category<select name="category">{categories.map((c) => <option key={c}>{c}</option>)}</select></label>
         <label>File (PDF, DOCX, TXT, MD, PNG, JPG)<input name="file" type="file" required accept=".pdf,.docx,.txt,.md,.png,.jpg,.jpeg" /></label>
-        <button>Upload as draft</button>
+        <button className="primary">Upload as draft</button>
       </form>
-      {data?.length === 0 && <p>No documents yet.</p>}
-      {data?.map((d) => (
-        <article key={d.id}>
-          <p><strong>{d.title}</strong> · v{d.version} · {d.category} · {d.status} · {d.chunks} section(s)</p>
-          <div className="row">
-            <button onClick={() => run(async () => setPreview(await api(`/admin/documents/${d.id}`, { token })))}>Preview</button>
-            {d.status === "draft" && <button onClick={() => change(d.id, "review")}>Send to review</button>}
-            {d.status !== "published" && <button onClick={() => change(d.id, "publish")}>Publish</button>}
-            {d.status === "published" && <button onClick={() => change(d.id, "retire")}>Retire</button>}
-          </div>
-          {preview?.id === d.id && preview.text.map((part, i) => <p key={i} className="preview">{part.text}</p>)}
-        </article>
-      ))}
+      <DataTable rows={data} status={(d) => d.status} empty="No documents yet." open={preview?.id}
+        columns={[
+          ["Title", null, (d) => d.title],
+          ["Version", null, (d) => `v${d.version}`],
+          ["Category", null, (d) => d.category],
+          ["Status", null, (d) => d.status],
+          ["Actions", (d) => (
+            <div className="row">
+              <button onClick={() => toggle(d.id)}>Preview</button>
+              {d.status === "draft" && <button onClick={() => change(d.id, "review")}>Review</button>}
+              {d.status !== "published" && <button onClick={() => change(d.id, "publish")}>Publish</button>}
+              {d.status === "published" && <button onClick={() => change(d.id, "retire")}>Retire</button>}
+            </div>
+          )],
+        ]}
+        detail={() => preview.text.map((part, i) => <p key={i} className="preview">{part.text}</p>)} />
     </>
   );
 }
 
+const openButton = (open, setOpen) => ["", (row) => (
+  <button aria-expanded={open === row.id} onClick={() => setOpen(open === row.id ? null : row.id)}>
+    {open === row.id ? "Close" : "Open"}
+  </button>
+)];
+
 function Requests({ token }) {
   const { data, run, alert } = useStaff("/admin/escalations", token);
   const flagged = useStaff("/admin/flagged", token);
+  const [open, setOpen] = useState(null);
   return (
     <>
       {alert}
       <h2>Expert requests</h2>
-      {data?.length === 0 && <p>No requests yet.</p>}
-      {data?.map((item) => (
-        <Ticket key={item.id} item={item} options={["open", "in_progress", "closed"]} field="response" label="Response"
-          title={`${item.reference} · ${item.question}`}
-          save={(values) => run(() => api(`/admin/escalations/${item.id}`, { method: "PATCH", token, body: values }))}>
-          {item.assignee && <p>Handled by {item.assignee}</p>}
-          <details>
-            <summary>Chat context</summary>
-            {item.context.map((turn, i) => <p key={i}><strong>{turn.question}</strong><br />{turn.answer}</p>)}
-          </details>
-        </Ticket>
-      ))}
+      <DataTable rows={data} status={(e) => e.status} empty="No requests yet." open={open}
+        columns={[
+          ["Reference", null, (e) => e.reference],
+          ["Question", null, (e) => e.question],
+          ["Handled by", null, (e) => e.assignee ?? "—"],
+          ["Status", null, (e) => plain(e.status)],
+          openButton(open, setOpen),
+        ]}
+        detail={(item) => (
+          <Ticket item={item} options={["open", "in_progress", "closed"]} field="response" label="Response"
+            title={item.question}
+            save={(values) => run(() => api(`/admin/escalations/${item.id}`, { method: "PATCH", token, body: values }))}>
+            {(item.name || item.contact) && <p>{[item.name, item.contact].filter(Boolean).join(" · ")}</p>}
+            <details>
+              <summary>Chat context</summary>
+              {item.context.map((turn, i) => <p key={i}><strong>{turn.question}</strong><br />{turn.answer}</p>)}
+            </details>
+          </Ticket>
+        )} />
       <h2>Answers marked not helpful</h2>
-      {flagged.data?.length === 0 && <p>None.</p>}
-      {flagged.data?.map((m) => <article key={m.id}><p><strong>{m.question}</strong></p><p>{m.answer}</p></article>)}
+      <DataTable rows={flagged.data} empty="None."
+        columns={[["Question", null, (m) => m.question], ["Answer", null, (m) => m.answer], ["Comment", null, (m) => m.comment ?? "—"]]} />
     </>
   );
 }
 
 function Grievances({ token }) {
   const { data, run, alert } = useStaff("/admin/grievances", token);
+  const [open, setOpen] = useState(null);
   return (
     <>
       {alert}
-      {data?.length === 0 && <p>No grievances yet.</p>}
-      {data?.map((g) => (
-        <Ticket key={g.id} item={g} options={["open", "in_progress", "resolved", "rejected"]} field="comment" label="Comment for the citizen"
-          title={`${g.ticket} · ${g.category} · ${g.location}`}
-          save={(values) => run(() => api(`/admin/grievances/${g.id}`, { method: "PATCH", token, body: values }))}>
-          <p>{g.description}</p>
-          {(g.name || g.contact) && <p>{[g.name, g.contact].filter(Boolean).join(" · ")}</p>}
-        </Ticket>
-      ))}
+      <DataTable rows={data} status={(g) => g.status} empty="No grievances yet." open={open}
+        columns={[
+          ["Ticket", null, (g) => g.ticket],
+          ["Category", null, (g) => g.category],
+          ["Location", null, (g) => g.location],
+          ["Status", null, (g) => plain(g.status)],
+          openButton(open, setOpen),
+        ]}
+        detail={(g) => (
+          <Ticket item={g} options={["open", "in_progress", "resolved", "rejected"]} field="comment" label="Comment for the citizen"
+            title={g.ticket}
+            save={(values) => run(() => api(`/admin/grievances/${g.id}`, { method: "PATCH", token, body: values }))}>
+            <p>{g.description}</p>
+            {(g.name || g.contact) && <p>{[g.name, g.contact].filter(Boolean).join(" · ")}</p>}
+          </Ticket>
+        )} />
     </>
   );
 }
@@ -228,16 +296,17 @@ function Users({ token }) {
   return (
     <>
       {alert}
-      {data?.length === 0 && <p>No accounts yet.</p>}
-      {data?.map((u) => (
-        <article key={u.id}>
-          <label>{u.name} ({u.email})
-            <select value={u.role} onChange={(e) => run(() => api(`/admin/users/${u.id}`, { method: "PATCH", token, body: { role: e.target.value } }))}>
+      <DataTable rows={data} empty="No accounts yet."
+        columns={[
+          ["Name", null, (u) => u.name],
+          ["Email", null, (u) => u.email],
+          ["Role", (u) => (
+            <select aria-label={`Role for ${u.email}`} value={u.role}
+              onChange={(e) => run(() => api(`/admin/users/${u.id}`, { method: "PATCH", token, body: { role: e.target.value } }))}>
               {["user", "expert", "officer", "admin"].map((r) => <option key={r}>{r}</option>)}
             </select>
-          </label>
-        </article>
-      ))}
+          ), (u) => u.role],
+        ]} />
     </>
   );
 }
@@ -247,7 +316,13 @@ function Audit({ token }) {
   return (
     <>
       {alert}
-      {data?.map((a, i) => <p key={i} className="preview">{new Date(`${a.at}Z`).toLocaleString()} · {a.actor} · {a.action} · {a.target}</p>)}
+      <DataTable rows={data} empty="Nothing recorded yet."
+        columns={[
+          ["When", null, (a) => when(a.at)],
+          ["Who", null, (a) => a.actor],
+          ["Action", null, (a) => a.action],
+          ["Target", null, (a) => a.target],
+        ]} />
     </>
   );
 }
