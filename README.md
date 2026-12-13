@@ -17,6 +17,22 @@ The brief describes the proposed scope and a five-week plan. This repository now
 - **Staff:** accounts with user, expert, officer and admin roles; request and grievance queues; analytics with CSV export; audit log.
 - **With an AI key:** written answers in the question's language, meaning-based search, and reading of scanned pages.
 
+## How an answer is produced
+
+```mermaid
+flowchart LR
+    Q[Question] --> S{Asks for or shares<br>a secret, or small talk?}
+    S -- yes --> C[Fixed reply]
+    S -- no --> R[Search published passages<br>keywords, plus meaning if enabled]
+    R -- nothing relevant --> E[No answer: Ask an Expert]
+    R -- matches --> K{AI key set?}
+    K -- no --> X[Quote the best sentences<br>with their source]
+    K -- yes --> M[Model writes an answer<br>from those passages only]
+    M -- not covered --> E
+```
+
+The API is FastAPI with SQLAlchemy (SQLite or PostgreSQL), and the chat page is React built with Vite.
+
 ## Not built yet
 
 Grievance attachments, email or SMS updates, malware scanning of uploads, password reset, database migrations and backups, and the accuracy and load testing in the requirements document.
