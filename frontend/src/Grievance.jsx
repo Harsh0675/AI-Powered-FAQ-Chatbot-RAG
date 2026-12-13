@@ -1,9 +1,12 @@
 import { useEffect, useState } from "react";
 import { api } from "./api.js";
+import { Reference, Timeline, useT } from "./ui.jsx";
 
 const empty = { category: "General", description: "", location: "", name: "", contact: "" };
 
 export default function Grievance({ account, categories }) {
+  const t = useT();
+  const [ticket, setTicket] = useState("");
   const [form, setForm] = useState(empty);
   const [message, setMessage] = useState("");
   const [mine, setMine] = useState([]);
@@ -16,7 +19,8 @@ export default function Grievance({ account, categories }) {
     event.preventDefault();
     try {
       const reply = await api("/grievances", { method: "POST", body: form });
-      setMessage(`Registered. Your ticket number is ${reply.ticket}. Keep it to check the status.`);
+      setTicket(reply.ticket);
+      setMessage("");
       setForm(empty);
       load();
     } catch (problem) {
@@ -27,13 +31,19 @@ export default function Grievance({ account, categories }) {
   return (
     <section>
       <form className="card" onSubmit={submit}>
-        <h2>Register a grievance</h2>
-        <label>Category<select {...field("category")}>{categories.map((c) => <option key={c}>{c}</option>)}</select></label>
-        <label>What happened?<textarea required maxLength={4000} {...field("description")} /></label>
-        <label>Service location<input required maxLength={200} {...field("location")} /></label>
-        <label>Name (optional)<input maxLength={100} {...field("name")} /></label>
-        <label>Contact (optional)<input maxLength={200} {...field("contact")} /></label>
-        <button>Submit</button>
+        <h2>{t("Register a grievance")}</h2>
+        <label>{t("Category")}<select {...field("category")}>{categories.map((c) => <option key={c} value={c}>{t(c)}</option>)}</select></label>
+        <label>{t("What happened?")}<textarea required maxLength={4000} {...field("description")} /></label>
+        <label>{t("Service location")}<input required maxLength={200} {...field("location")} /></label>
+        <label>{t("Name (optional)")}<input maxLength={100} {...field("name")} /></label>
+        <label>{t("Contact (optional)")}<input maxLength={200} {...field("contact")} /></label>
+        <button className="primary">{t("Submit")}</button>
+        {ticket && (
+          <div role="status">
+            <p>{t("Registered. Keep this ticket number to check the status.")}</p>
+            <Reference value={ticket} />
+          </div>
+        )}
         {message && <p role="status">{message}</p>}
       </form>
       <StatusCheck />
@@ -43,18 +53,21 @@ export default function Grievance({ account, categories }) {
 }
 
 export function Progress({ item }) {
+  const t = useT();
   return (
     <article>
-      <p><strong>{item.ticket}</strong> · {item.status.replace("_", " ")}</p>
+      <p><strong>{item.ticket}</strong></p>
+      <Timeline status={item.status} />
       {item.response && <p>{item.response}</p>}
       {item.history?.map((h, i) => (
-        <p key={i} className="preview">{new Date(`${h.at}Z`).toLocaleString()}: {h.status.replace("_", " ")}{h.comment && `, ${h.comment}`}</p>
+        <p key={i} className="preview">{new Date(`${h.at}Z`).toLocaleString()}: {t(h.status.replace("_", " "))}{h.comment && `, ${h.comment}`}</p>
       ))}
     </article>
   );
 }
 
 export function StatusCheck() {
+  const t = useT();
   const [reference, setReference] = useState("");
   const [item, setItem] = useState(null);
   const [error, setError] = useState("");
@@ -72,11 +85,11 @@ export function StatusCheck() {
 
   return (
     <details>
-      <summary>Check a grievance or expert request</summary>
+      <summary>{t("Check a grievance or expert request")}</summary>
       <form onSubmit={check} className="row">
-        <input required aria-label="Reference number" placeholder="GRV-… or ESC-…" value={reference}
+        <input required aria-label={t("Reference number")} placeholder="GRV-… or ESC-…" value={reference}
           onChange={(e) => setReference(e.target.value)} />
-        <button>Check</button>
+        <button>{t("Check")}</button>
       </form>
       {error && <p role="alert">{error}</p>}
       {item && <Progress item={item} />}

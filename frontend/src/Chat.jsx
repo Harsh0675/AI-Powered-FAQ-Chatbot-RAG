@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "./api.js";
 import { StatusCheck } from "./Grievance.jsx";
+import { Reference, useT } from "./ui.jsx";
 
 const TILES = ["Certificates", "Examinations", "Admissions", "Payments", "Kiosk"];
 
 export default function Chat({ account, config }) {
+  const t = useT();
   const session = useRef(null);
   const end = useRef(null);
   const [messages, setMessages] = useState([]);
@@ -82,11 +84,11 @@ export default function Chat({ account, config }) {
     <section className="chat">
       {empty ? (
         <div className="welcome">
-          <h2>{account ? `Hello, ${account.name}` : "Hello"} 👋</h2>
-          <p>Ask about a service in your own words, or start with a topic.</p>
+          <h2>{t("Hello")}{account && `, ${account.name}`} 👋</h2>
+          <p>{t("Ask about a service in your own words, or start with a topic.")}</p>
           <div className="tiles">
             {TILES.map((name) => (
-              <button key={name} onClick={() => send(`Tell me about ${name.toLowerCase()}`)}>{name}</button>
+              <button key={name} onClick={() => send(`Tell me about ${name.toLowerCase()}`)}>{t(name)}</button>
             ))}
           </div>
           {config.suggestions.length > 0 && (
@@ -96,7 +98,7 @@ export default function Chat({ account, config }) {
           )}
         </div>
       ) : (
-        <div className="row end"><button onClick={newChat}>New chat</button></div>
+        <div className="row end"><button onClick={newChat}>{t("New chat")}</button></div>
       )}
 
       <div aria-live="polite" className="thread">
@@ -109,7 +111,7 @@ export default function Chat({ account, config }) {
                 <div className="sources">
                   {m.sources.map((s, i) => (
                     <details key={i}>
-                      <summary>{s.title}{s.page ? ` · page ${s.page}` : ""}</summary>
+                      <summary>{s.title}{s.page ? ` · ${t("page")} ${s.page}` : ""}</summary>
                       <p>{s.excerpt}</p>
                     </details>
                   ))}
@@ -117,10 +119,10 @@ export default function Chat({ account, config }) {
               )}
               {m.kind !== "chat" && (
                 <div className="row actions">
-                  <button aria-pressed={m.helpful === true} onClick={() => rate(m.id, true)}>👍 Helpful</button>
-                  <button aria-pressed={m.helpful === false} onClick={() => rate(m.id, false)}>👎 Not helpful</button>
+                  <button aria-pressed={m.helpful === true} onClick={() => rate(m.id, true)}>👍 {t("Helpful")}</button>
+                  <button aria-pressed={m.helpful === false} onClick={() => rate(m.id, false)}>👎 {t("Not helpful")}</button>
                   {(!m.answered || m.helpful === false) && (
-                    <button onClick={() => setExpert({ question: m.question })}>Ask an Expert</button>
+                    <button onClick={() => setExpert({ question: m.question })}>{t("Ask an Expert")}</button>
                   )}
                 </div>
               )}
@@ -130,7 +132,7 @@ export default function Chat({ account, config }) {
         {pending && (
           <div className="exchange">
             <p className="bubble mine">{pending}</p>
-            <p className="bubble theirs typing" role="status" aria-label="Looking for an answer"><i /><i /><i /></p>
+            <p className="bubble theirs typing" role="status" aria-label={t("Looking for an answer")}><i /><i /><i /></p>
           </div>
         )}
       </div>
@@ -140,9 +142,9 @@ export default function Chat({ account, config }) {
       <form className="composer" onSubmit={(e) => { e.preventDefault(); send(question); }}>
         {error && <p role="alert">{error}</p>}
         <div className="row">
-          <input aria-label="Your question" placeholder="Type your question" maxLength={1000}
+          <input aria-label={t("Your question")} placeholder={t("Type your question")} maxLength={1000}
             value={question} onChange={(e) => setQuestion(e.target.value)} />
-          <button className="primary" disabled={!!pending}>Send</button>
+          <button className="primary" disabled={!!pending}>{t("Send")}</button>
         </div>
       </form>
       {expert && <ExpertDialog initial={expert.question} ensureSession={ensureSession} close={() => setExpert(null)} />}
@@ -151,6 +153,7 @@ export default function Chat({ account, config }) {
 }
 
 function ExpertDialog({ initial, ensureSession, close }) {
+  const t = useT();
   const dialog = useRef(null);
   const [form, setForm] = useState({ question: initial, name: "", contact: "" });
   const [reference, setReference] = useState("");
@@ -176,35 +179,25 @@ function ExpertDialog({ initial, ensureSession, close }) {
     }
   }
 
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(reference);
-      setNote("Copied.");
-    } catch {
-      setNote("Could not copy. Select the number and copy it yourself.");
-    }
-  }
-
   return (
-    <dialog ref={dialog} onClose={close} aria-label="Ask an Expert">
-      <h2>Ask an Expert</h2>
+    <dialog ref={dialog} onClose={close} aria-label={t("Ask an Expert")}>
+      <h2>{t("Ask an Expert")}</h2>
       {reference ? (
         <>
-          <p>Sent. Keep this reference number to check the status.</p>
-          <p className="reference">{reference}</p>
+          <p>{t("Sent. Keep this reference number to check the status.")}</p>
+          <Reference value={reference} />
           <div className="row">
-            <button onClick={copy}>Copy</button>
-            <button className="primary" onClick={() => dialog.current.close()}>Done</button>
+            <button className="primary" onClick={() => dialog.current.close()}>{t("Done")}</button>
           </div>
         </>
       ) : (
         <form onSubmit={submit}>
-          <label>Question<textarea required maxLength={2000} {...field("question")} /></label>
-          <label>Name (optional)<input maxLength={100} {...field("name")} /></label>
-          <label>Contact (optional)<input maxLength={200} {...field("contact")} /></label>
+          <label>{t("Question")}<textarea required maxLength={2000} {...field("question")} /></label>
+          <label>{t("Name (optional)")}<input maxLength={100} {...field("name")} /></label>
+          <label>{t("Contact (optional)")}<input maxLength={200} {...field("contact")} /></label>
           <div className="row">
-            <button className="primary" disabled={busy}>Send to expert</button>
-            <button type="button" onClick={() => dialog.current.close()}>Cancel</button>
+            <button className="primary" disabled={busy}>{t("Send to expert")}</button>
+            <button type="button" onClick={() => dialog.current.close()}>{t("Cancel")}</button>
           </div>
         </form>
       )}
