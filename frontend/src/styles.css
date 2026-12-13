@@ -16,3 +16,5 @@ label input, label textarea, label select { display: block; width: 100%; margin-
 .question { font-weight: 600; }
 .preview { color: var(--muted); border-top: 1px solid var(--line); padding-top: 8px; }
 [role="alert"] { color: #a12020; }
+.bar { display: grid; grid-template-columns: 1fr 2fr auto; gap: 8px; align-items: center; }
+meter { width: 100%; }

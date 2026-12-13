@@ -73,7 +73,7 @@ def test_sensitive_question_is_refused_and_not_stored(client):
 def test_admin_routes_need_the_token(client, tmp_path):
     assert client.get("/api/admin/documents").status_code == 401
     assert client.get("/api/admin/escalations", headers={"X-Admin-Token": "wrong"}).status_code == 401
-    assert make_client(tmp_path, admin_token="").get("/api/admin/documents", headers=ADMIN).status_code == 503
+    assert make_client(tmp_path, admin_token="").get("/api/admin/documents", headers=ADMIN).status_code == 401
 
 
 def test_upload_validation(client):
@@ -109,8 +109,8 @@ def test_escalation_flow(client):
     assert item["context"][0]["question"] == "Is there a late fee?"
     client.patch(f"/api/admin/escalations/{item['id']}", headers=ADMIN,
                  json={"status": "closed", "response": "No late fee."})
-    status = client.get(f"/api/escalations/{reference}").json()
-    assert status == {"reference": reference, "status": "closed", "response": "No late fee."}
+    status = client.get(f"/api/status/{reference}").json()
+    assert status == {"ticket": reference, "status": "closed", "response": "No late fee."}
 
 
 def test_rate_limit(tmp_path):
@@ -139,7 +139,106 @@ class FakeReply:
 def test_model_reply_is_used(tmp_path, monkeypatch, model_text, answered):
     client = make_client(tmp_path, llm_api_key="fake", llm_model="fake-model")
     set_status(client, upload(client).json()["id"], "publish")
-    monkeypatch.setattr("app.answer.httpx.post", lambda *a, **k: FakeReply(model_text))
+    monkeypatch.setattr("app.llm.httpx.post", lambda *a, **k: FakeReply(model_text))
     reply = ask(client, session_id(client), "What is the domicile certificate fee?")
     assert reply["answered"] is answered
     assert bool(reply["sources"]) is answered
+
+
+def register(client, email="asha@example.com"):
+    body = {"name": "Asha", "email": email, "password": "test-password-1"}
+    token = client.post("/api/auth/register", json=body).json()["token"]
+    return {"Authorization": f"Bearer {token}"}
+
+
+def test_accounts_and_roles(client):
+    user = register(client)
+    assert client.post("/api/auth/register", json={"name": "A", "email": "ASHA@example.com",
+                                                   "password": "test-password-1"}).status_code == 409
+    wrong = client.post("/api/auth/login", json={"email": "asha@example.com", "password": "nope-nope"})
+    assert wrong.status_code == 401
+    assert client.get("/api/admin/grievances", headers=user).status_code == 403
+    uid = client.get("/api/admin/users", headers=ADMIN).json()[0]["id"]
+    client.patch(f"/api/admin/users/{uid}", headers=ADMIN, json={"role": "officer"})
+    assert client.get("/api/admin/grievances", headers=user).status_code == 200
+    assert client.get("/api/admin/documents", headers=user).status_code == 403
+    assert client.get("/api/admin/documents", headers={"Authorization": "Bearer junk"}).status_code == 401
+
+
+def test_signed_in_chat_is_private_and_restorable(client):
+    user = register(client)
+    sid = client.post("/api/chat/sessions", headers=user).json()["session_id"]
+    body = {"session_id": sid, "question": "hello"}
+    assert client.post("/api/chat/messages", json=body).status_code == 404
+    assert client.post("/api/chat/messages", json=body, headers=user).json()["kind"] == "chat"
+    assert client.get("/api/chat/history", headers=user).json()["session_id"] == sid
+
+
+def test_follow_up_uses_the_earlier_topic(client):
+    set_status(client, upload(client).json()["id"], "publish")
+    sid = session_id(client)
+    ask(client, sid, "Domicile certificate application")
+    assert "40 rupees" in ask(client, sid, "What is its fee?")["answer"]
+
+
+def test_grievance_flow(client):
+    body = {"category": "Payments", "description": "Charged twice", "location": "Bhopal kiosk"}
+    ticket = client.post("/api/grievances", json=body).json()["ticket"]
+    item = client.get("/api/admin/grievances", headers=ADMIN).json()[0]
+    client.patch(f"/api/admin/grievances/{item['id']}", headers=ADMIN,
+                 json={"status": "resolved", "comment": "Refund raised"})
+    status = client.get(f"/api/status/{ticket}").json()
+    assert status["status"] == "resolved" and len(status["history"]) == 2
+    assert "Charged twice" not in str(status)
+    assert client.post("/api/grievances", json={**body, "category": "Nope"}).status_code == 422
+
+
+def test_analytics_and_export_have_no_personal_text(client):
+    sid = session_id(client)
+    ask(client, sid, "hello")
+    ask(client, sid, "Passport renewal for Ravi?")
+    data = client.get("/api/admin/analytics", headers=ADMIN).json()
+    assert data["questions"] == 1 and data["unanswered"] == ["Passport renewal for Ravi?"]
+    export = client.get("/api/admin/analytics.csv", headers=ADMIN).text
+    assert "questions,,1" in export and "Ravi" not in export
+
+
+def test_new_version_replaces_old_and_is_audited(client):
+    first = upload(client).json()
+    set_status(client, first["id"], "publish")
+    second = upload(client).json()
+    assert second["version"] == 2
+    set_status(client, second["id"], "publish")
+    statuses = {d["id"]: d["status"] for d in client.get("/api/admin/documents", headers=ADMIN).json()}
+    assert statuses == {first["id"]: "retired", second["id"]: "published"}
+    assert client.get("/api/admin/audit", headers=ADMIN).json()
+
+
+def test_meaning_search_and_scan_reading(tmp_path, monkeypatch):
+    client = make_client(tmp_path, llm_api_key="fake", llm_model="m", embedding_model="e")
+
+    def fake(url, json, **kwargs):
+        class Reply(FakeReply):
+            def json(self_inner):
+                if url.endswith("/embeddings"):
+                    return {"data": [{"embedding": [1.0, 0.0]} for _ in json["input"]]}
+                return super().json()
+        content = json.get("messages", [{}])[-1].get("content")
+        return Reply("Ration cards take seven days." if isinstance(content, list) else "Seven days.")
+
+    monkeypatch.setattr("app.llm.httpx.post", fake)
+    doc = upload(client, data=b"fake image bytes", name="scan.png")
+    assert doc.status_code == 201
+    set_status(client, doc.json()["id"], "publish")
+    reply = ask(client, session_id(client), "Completely different wording here?")
+    assert reply["answered"] and reply["answer"] == "Seven days."
+
+
+def test_scan_without_model_is_explained(client):
+    response = upload(client, data=b"x", name="scan.jpg")
+    assert response.status_code == 422 and "LLM_API_KEY" in response.json()["detail"]
+
+
+def test_postgres_urls_name_the_driver(monkeypatch):
+    monkeypatch.setenv("DATABASE_URL", "postgres://u:p@host/db")
+    assert Settings().database_url == "postgresql+psycopg://u:p@host/db"

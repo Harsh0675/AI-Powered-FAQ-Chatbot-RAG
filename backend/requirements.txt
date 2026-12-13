@@ -7,3 +7,6 @@ python-docx
 httpx
 pytest
 python-dotenv
+pyjwt
+pillow
+psycopg[binary]
