@@ -2,11 +2,14 @@ import { useEffect, useRef, useState } from "react";
 import { api } from "./api.js";
 import { StatusCheck } from "./Grievance.jsx";
 
+const TILES = ["Certificates", "Examinations", "Admissions", "Payments", "Kiosk"];
+
 export default function Chat({ account, config }) {
   const session = useRef(null);
+  const end = useRef(null);
   const [messages, setMessages] = useState([]);
   const [question, setQuestion] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [pending, setPending] = useState("");
   const [error, setError] = useState("");
   const [expert, setExpert] = useState(null);
 
@@ -33,19 +36,28 @@ export default function Chat({ account, config }) {
     });
   }, []);
 
-  function send(event, suggested) {
-    event?.preventDefault();
-    const text = (suggested ?? question).trim();
-    if (!text || busy) return;
-    setBusy(true);
-    run(async () => {
-      const reply = await api("/chat/messages", {
-        method: "POST",
-        body: { session_id: await ensureSession(), question: text },
-      });
-      setMessages((list) => [...list, reply]);
-      setQuestion("");
-    }).finally(() => setBusy(false));
+  useEffect(() => {
+    if (messages.length || pending) end.current?.scrollIntoView({ block: "end" });
+  }, [messages.length, pending]);
+
+  async function send(text) {
+    text = text.trim();
+    if (!text || pending) return;
+    setPending(text);
+    setQuestion("");
+    await run(async () => {
+      try {
+        const reply = await api("/chat/messages", {
+          method: "POST",
+          body: { session_id: await ensureSession(), question: text },
+        });
+        setMessages((list) => [...list, reply]);
+      } catch (problem) {
+        setQuestion(text); // give the question back so it can be retried
+        throw problem;
+      }
+    });
+    setPending("");
   }
 
   function rate(id, helpful) {
@@ -65,78 +77,138 @@ export default function Chat({ account, config }) {
     setError("");
   }
 
+  const empty = messages.length === 0 && !pending;
   return (
-    <section>
-      <div className="row">
-        <button onClick={newChat}>New chat</button>
-      </div>
-      {messages.length === 0 && (
-        <div className="row">
-          {config.suggestions.map((text) => <button key={text} onClick={() => send(null, text)}>{text}</button>)}
-        </div>
-      )}
-      <div aria-live="polite">
-        {messages.map((m) => (
-          <article key={m.id}>
-            <p className="question">{m.question}</p>
-            <p>{m.answer}</p>
-            {m.sources.map((s, i) => (
-              <details key={i}>
-                <summary>Source: {s.title}{s.page ? `, page ${s.page}` : ""}</summary>
-                <p>{s.excerpt}</p>
-              </details>
+    <section className="chat">
+      {empty ? (
+        <div className="welcome">
+          <h2>{account ? `Hello, ${account.name}` : "Hello"} 👋</h2>
+          <p>Ask about a service in your own words, or start with a topic.</p>
+          <div className="tiles">
+            {TILES.map((name) => (
+              <button key={name} onClick={() => send(`Tell me about ${name.toLowerCase()}`)}>{name}</button>
             ))}
+          </div>
+          {config.suggestions.length > 0 && (
             <div className="row">
-              <button aria-pressed={m.helpful === true} onClick={() => rate(m.id, true)}>Helpful</button>
-              <button aria-pressed={m.helpful === false} onClick={() => rate(m.id, false)}>Not helpful</button>
-              {(!m.answered || m.helpful === false) && (
-                <button onClick={() => setExpert({ question: m.question })}>Ask an Expert</button>
+              {config.suggestions.map((text) => <button key={text} className="chip" onClick={() => send(text)}>{text}</button>)}
+            </div>
+          )}
+        </div>
+      ) : (
+        <div className="row end"><button onClick={newChat}>New chat</button></div>
+      )}
+
+      <div aria-live="polite" className="thread">
+        {messages.map((m) => (
+          <div key={m.id} className="exchange">
+            <p className="bubble mine">{m.question}</p>
+            <div className="bubble theirs">
+              <p>{m.answer}</p>
+              {m.sources.length > 0 && (
+                <div className="sources">
+                  {m.sources.map((s, i) => (
+                    <details key={i}>
+                      <summary>{s.title}{s.page ? ` · page ${s.page}` : ""}</summary>
+                      <p>{s.excerpt}</p>
+                    </details>
+                  ))}
+                </div>
+              )}
+              {m.kind !== "chat" && (
+                <div className="row actions">
+                  <button aria-pressed={m.helpful === true} onClick={() => rate(m.id, true)}>👍 Helpful</button>
+                  <button aria-pressed={m.helpful === false} onClick={() => rate(m.id, false)}>👎 Not helpful</button>
+                  {(!m.answered || m.helpful === false) && (
+                    <button onClick={() => setExpert({ question: m.question })}>Ask an Expert</button>
+                  )}
+                </div>
               )}
             </div>
-          </article>
+          </div>
         ))}
+        {pending && (
+          <div className="exchange">
+            <p className="bubble mine">{pending}</p>
+            <p className="bubble theirs typing" role="status" aria-label="Looking for an answer"><i /><i /><i /></p>
+          </div>
+        )}
       </div>
-      {error && <p role="alert">{error}</p>}
-      <form onSubmit={send} className="row">
-        <input aria-label="Your question" placeholder="Type your question" maxLength={1000}
-          value={question} onChange={(e) => setQuestion(e.target.value)} />
-        <button disabled={busy}>{busy ? "Checking…" : "Ask"}</button>
-      </form>
-      {expert && <ExpertForm key={expert.question} initial={expert.question} ensureSession={ensureSession} />}
+
       <StatusCheck />
+      <div ref={end} className="anchor" />
+      <form className="composer" onSubmit={(e) => { e.preventDefault(); send(question); }}>
+        {error && <p role="alert">{error}</p>}
+        <div className="row">
+          <input aria-label="Your question" placeholder="Type your question" maxLength={1000}
+            value={question} onChange={(e) => setQuestion(e.target.value)} />
+          <button className="primary" disabled={!!pending}>Send</button>
+        </div>
+      </form>
+      {expert && <ExpertDialog initial={expert.question} ensureSession={ensureSession} close={() => setExpert(null)} />}
     </section>
   );
 }
 
-function ExpertForm({ initial, ensureSession }) {
+function ExpertDialog({ initial, ensureSession, close }) {
+  const dialog = useRef(null);
   const [form, setForm] = useState({ question: initial, name: "", contact: "" });
-  const [result, setResult] = useState("");
+  const [reference, setReference] = useState("");
+  const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const field = (key) => ({ value: form[key], onChange: (e) => setForm({ ...form, [key]: e.target.value }) });
+
+  useEffect(() => { dialog.current.showModal(); }, []);
 
   async function submit(event) {
     event.preventDefault();
     setBusy(true);
+    setNote("");
     try {
       const reply = await api("/escalations", {
         method: "POST",
         body: { ...form, session_id: await ensureSession() },
       });
-      setResult(`Sent. Your reference number is ${reply.reference}. Keep it to check the status.`);
+      setReference(reply.reference);
     } catch (problem) {
-      setResult(problem.message);
+      setNote(problem.message);
       setBusy(false);
     }
   }
 
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(reference);
+      setNote("Copied.");
+    } catch {
+      setNote("Could not copy. Select the number and copy it yourself.");
+    }
+  }
+
   return (
-    <form onSubmit={submit} className="card">
+    <dialog ref={dialog} onClose={close} aria-label="Ask an Expert">
       <h2>Ask an Expert</h2>
-      <label>Question<textarea required maxLength={2000} {...field("question")} /></label>
-      <label>Name (optional)<input maxLength={100} {...field("name")} /></label>
-      <label>Contact (optional)<input maxLength={200} {...field("contact")} /></label>
-      <button disabled={busy}>Send to expert</button>
-      {result && <p role="status">{result}</p>}
-    </form>
+      {reference ? (
+        <>
+          <p>Sent. Keep this reference number to check the status.</p>
+          <p className="reference">{reference}</p>
+          <div className="row">
+            <button onClick={copy}>Copy</button>
+            <button className="primary" onClick={() => dialog.current.close()}>Done</button>
+          </div>
+        </>
+      ) : (
+        <form onSubmit={submit}>
+          <label>Question<textarea required maxLength={2000} {...field("question")} /></label>
+          <label>Name (optional)<input maxLength={100} {...field("name")} /></label>
+          <label>Contact (optional)<input maxLength={200} {...field("contact")} /></label>
+          <div className="row">
+            <button className="primary" disabled={busy}>Send to expert</button>
+            <button type="button" onClick={() => dialog.current.close()}>Cancel</button>
+          </div>
+        </form>
+      )}
+      {note && <p role="status">{note}</p>}
+    </dialog>
   );
 }

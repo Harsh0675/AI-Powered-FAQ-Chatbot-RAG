@@ -18,3 +18,38 @@ label input, label textarea, label select { display: block; width: 100%; margin-
 [role="alert"] { color: #a12020; }
 .bar { display: grid; grid-template-columns: 1fr 2fr auto; gap: 8px; align-items: center; }
 meter { width: 100%; }
+
+/* Chat screen */
+.welcome { text-align: center; padding: 16px 0; }
+.welcome h2 { margin-bottom: 4px; }
+.welcome p { color: var(--muted); margin-top: 0; }
+.welcome .row { justify-content: center; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin: 16px 0; }
+.tiles button { padding: 18px 8px; border-radius: 12px; font-weight: 600; }
+.tiles button:hover { border-color: var(--accent); color: var(--accent); }
+.chip, .sources summary { border: 1px solid var(--line); border-radius: 999px; font-size: .875rem; }
+.row.end { justify-content: flex-end; }
+.exchange { display: flex; flex-direction: column; gap: 8px; margin: 16px 0; }
+.bubble { max-width: 85%; margin: 0; padding: 10px 14px; border-radius: 16px; overflow-wrap: anywhere; }
+.bubble > p { margin: 0; white-space: pre-wrap; }
+.mine { align-self: flex-end; background: var(--accent); color: #fff; border-bottom-right-radius: 4px; }
+.theirs { align-self: flex-start; background: #fff; border: 1px solid var(--line); border-bottom-left-radius: 4px; }
+.sources { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.sources summary { padding: 2px 10px; cursor: pointer; color: var(--accent); }
+.sources details[open] { flex-basis: 100%; }
+.sources details p { color: var(--muted); font-size: .875rem; }
+.actions { margin-bottom: 0; }
+.actions button { padding: 4px 10px; font-size: .875rem; }
+.typing { display: flex; gap: 4px; padding: 16px 14px; }
+.typing i { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); animation: blink 1s infinite; }
+.typing i:nth-child(2) { animation-delay: .15s; }
+.typing i:nth-child(3) { animation-delay: .3s; }
+@keyframes blink { 50% { opacity: .2; } }
+@media (prefers-reduced-motion: reduce) { .typing i { animation: none; } }
+.composer { position: sticky; bottom: 0; background: #f6f7f9; padding: 4px 0; margin-top: 8px; }
+.composer .row input { border-radius: 999px; }
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+dialog { width: min(440px, calc(100% - 32px)); border: 0; border-radius: 12px; padding: 20px; color: inherit; }
+dialog::backdrop { background: rgb(0 0 0 / .45); }
+.reference { font: 600 1.25rem ui-monospace, monospace; user-select: all; }
+.anchor { scroll-margin-bottom: 96px; }
