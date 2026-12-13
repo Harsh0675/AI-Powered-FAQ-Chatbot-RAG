@@ -13,7 +13,7 @@ services:
     runtime: python
     plan: free
     region: singapore
-    branch: feat/faq-chatbot-v1
+    branch: main
     buildCommand: pip install -r backend/requirements.txt && cd frontend && npm ci && npm run build
     startCommand: python backend/run.py
     healthCheckPath: /health
