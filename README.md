@@ -11,15 +11,15 @@ The brief describes the proposed scope and a five-week plan. This repository now
 
 ## What works
 
-- Upload PDF, DOCX, TXT or MD documents as drafts, preview them, publish and retire them.
-- Ask questions; only published documents are searched, and answers list their source.
-- A "can't answer confidently" reply when no passage covers the question.
-- Ask an Expert with a reference number, status check, and an admin reply screen.
-- Helpful / Not helpful feedback, a basic per-address rate limit, and refusal of OTP or password sharing.
+- **Chat:** source-cited answers from published documents, greetings, follow-up questions, suggested questions, feedback, saved history when signed in, and a refusal for OTP or password sharing.
+- **Documents:** PDF, DOCX, TXT, MD and images; draft, review, publish and retire; a new version replaces the old one.
+- **Help:** Ask an Expert and grievance registration, both trackable by reference number.
+- **Staff:** accounts with user, expert, officer and admin roles; request and grievance queues; analytics with CSV export; audit log.
+- **With an AI key:** written answers in the question's language, meaning-based search, and reading of scanned pages.
 
 ## Not built yet
 
-OCR for scanned PDFs, vector embeddings (search is keyword based, so a question worded very differently from the document may get no answer), user accounts with JWT and roles (the admin screen uses one shared token), multi-turn context, grievances, analytics, the review stage, audit logs and PostgreSQL testing.
+Grievance attachments, email or SMS updates, malware scanning of uploads, password reset, database migrations and backups, and the accuracy and load testing in the requirements document.
 
 ## Run it locally
 
@@ -43,15 +43,22 @@ npm run dev
 
 Open http://localhost:5173. To try it, go to **Admin**, sign in with your token, upload `sample_docs/sample-domicile-certificate.txt` (invented test content, not official rules) and publish it. The database file is created where you start the backend.
 
-## AI answers (optional)
+## Settings
 
-Set `LLM_API_KEY` and `LLM_MODEL` (any OpenAI-compatible API, see `LLM_BASE_URL`) in `.env`. Without them the app quotes sentences from the best matching passage. With them, questions and matching passages are sent to that provider.
+| Variable | Purpose |
+|---|---|
+| `ADMIN_TOKEN` | Server owner's key for the Staff screen. Use it to give the first account the admin role. |
+| `DATABASE_URL` | PostgreSQL URL. Without it, a local SQLite file is used. |
+| `JWT_SECRET` | Long random value that keeps people signed in across restarts. |
+| `LLM_API_KEY`, `LLM_MODEL` | Turn on written answers and scan reading (any OpenAI-compatible API; the model must accept images for scans). |
+| `LLM_BASE_URL` | The provider's API address. |
+| `LLM_EMBEDDING_MODEL` | Turns on meaning-based search for documents uploaded afterwards. |
+
+With an AI key set, questions, matching passages, document text and scanned pages are sent to that provider.
 
 ## Deploy on Render
 
-`render.yaml` describes one web service that builds the chat page and serves it with the API. In Render choose **New > Blueprint** and pick this repository. Then open the service's **Environment** tab and copy the generated `ADMIN_TOKEN` to use the Admin screen.
-
-On the free plan the service sleeps when idle, and the SQLite database (including uploaded documents) is erased on each restart or deploy. Use a PostgreSQL `DATABASE_URL` to keep data.
+`render.yaml` describes one web service that builds the chat page and serves it with the API. Set the variables above under the service's **Environment** tab. Without a PostgreSQL `DATABASE_URL`, everything stored is erased on each restart or deploy.
 
 ## Tests
 

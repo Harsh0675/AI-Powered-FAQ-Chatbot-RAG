@@ -3,15 +3,39 @@ import io
 from docx import Document as DocxDocument
 from pypdf import PdfReader
 
-ALLOWED = (".pdf", ".docx", ".txt", ".md")
+from . import llm
+
+ALLOWED = (".pdf", ".docx", ".txt", ".md", ".png", ".jpg", ".jpeg")
 
 
-def extract_pages(filename: str, data: bytes) -> list[tuple[int | None, str]]:
+class Rejected(ValueError):
+    """A problem worth explaining to the uploader."""
+
+
+def _ocr(settings, image: bytes, name: str) -> str:
+    if not settings.llm_ready:
+        raise Rejected("This looks scanned. Reading scans needs LLM_API_KEY and a vision-capable LLM_MODEL.")
+    mime = "image/png" if name.lower().endswith(".png") else "image/jpeg"
+    return llm.read_image(settings, image, mime)
+
+
+def extract_pages(filename: str, data: bytes, settings) -> list[tuple[int | None, str]]:
     """Return (page_number, text) pairs. Only PDFs have page numbers."""
     name = filename.lower()
+    if name.endswith((".png", ".jpg", ".jpeg")):
+        return [(None, _ocr(settings, data, name))]
     if name.endswith(".pdf"):
-        reader = PdfReader(io.BytesIO(data))
-        return [(i, page.extract_text() or "") for i, page in enumerate(reader.pages, 1)]
+        pages, scanned = [], 0
+        for number, page in enumerate(PdfReader(io.BytesIO(data)).pages, 1):
+            text = page.extract_text() or ""
+            if not text.strip() and page.images:
+                scanned += 1
+                if scanned > settings.max_ocr_pages:
+                    raise Rejected(f"More than {settings.max_ocr_pages} scanned pages. Split the file.")
+                image = max(page.images, key=lambda i: len(i.data))
+                text = _ocr(settings, image.data, image.name)
+            pages.append((number, text))
+        return pages
     if name.endswith(".docx"):
         doc = DocxDocument(io.BytesIO(data))
         parts = [p.text for p in doc.paragraphs]

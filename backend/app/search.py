@@ -42,3 +42,19 @@ def rank(query: str, chunks: list, top_k: int = 4, min_coverage: float = 0.6) ->
         scored.append((score, chunk))
     scored.sort(key=lambda pair: pair[0], reverse=True)
     return [chunk for _, chunk in scored[:top_k]]
+
+
+def cosine(a: list, b: list) -> float:
+    norm = math.sqrt(sum(x * x for x in a)) * math.sqrt(sum(x * x for x in b))
+    return sum(x * y for x, y in zip(a, b)) / norm if norm else 0.0
+
+
+def retrieve(query: str, chunks: list, query_vector: list | None, top_k: int = 4, threshold: float = 0.55) -> list:
+    """Keyword matches first, then passages that are close in meaning (when embeddings exist)."""
+    found = rank(query, chunks, top_k)
+    if query_vector:
+        close = sorted(((cosine(query_vector, c.embedding), c) for c in chunks
+                        if c.embedding and len(c.embedding) == len(query_vector)),
+                       key=lambda pair: pair[0], reverse=True)
+        found += [c for score, c in close[:top_k] if score >= threshold and c not in found]
+    return found[:top_k]

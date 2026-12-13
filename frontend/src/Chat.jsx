@@ -1,7 +1,8 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "./api.js";
+import { StatusCheck } from "./Grievance.jsx";
 
-export default function Chat() {
+export default function Chat({ account, config }) {
   const session = useRef(null);
   const [messages, setMessages] = useState([]);
   const [question, setQuestion] = useState("");
@@ -23,17 +24,26 @@ export default function Chat() {
     }
   }
 
-  function send(event) {
-    event.preventDefault();
-    const text = question.trim();
-    if (!text) return;
+  useEffect(() => {
+    if (!account) return;
+    run(async () => {
+      const past = await api("/chat/history");
+      session.current = past.session_id;
+      setMessages(past.messages);
+    });
+  }, []);
+
+  function send(event, suggested) {
+    event?.preventDefault();
+    const text = (suggested ?? question).trim();
+    if (!text || busy) return;
     setBusy(true);
     run(async () => {
       const reply = await api("/chat/messages", {
         method: "POST",
         body: { session_id: await ensureSession(), question: text },
       });
-      setMessages((list) => [...list, { ...reply, question: text }]);
+      setMessages((list) => [...list, reply]);
       setQuestion("");
     }).finally(() => setBusy(false));
   }
@@ -60,6 +70,11 @@ export default function Chat() {
       <div className="row">
         <button onClick={newChat}>New chat</button>
       </div>
+      {messages.length === 0 && (
+        <div className="row">
+          {config.suggestions.map((text) => <button key={text} onClick={() => send(null, text)}>{text}</button>)}
+        </div>
+      )}
       <div aria-live="polite">
         {messages.map((m) => (
           <article key={m.id}>
@@ -123,32 +138,5 @@ function ExpertForm({ initial, ensureSession }) {
       <button disabled={busy}>Send to expert</button>
       {result && <p role="status">{result}</p>}
     </form>
-  );
-}
-
-function StatusCheck() {
-  const [reference, setReference] = useState("");
-  const [result, setResult] = useState("");
-
-  async function check(event) {
-    event.preventDefault();
-    try {
-      const item = await api(`/escalations/${encodeURIComponent(reference.trim())}`);
-      setResult(`${item.status.replace("_", " ")}${item.response ? `: ${item.response}` : ""}`);
-    } catch (problem) {
-      setResult(problem.message);
-    }
-  }
-
-  return (
-    <details>
-      <summary>Check an expert request</summary>
-      <form onSubmit={check} className="row">
-        <input required aria-label="Reference number" placeholder="ESC-…" value={reference}
-          onChange={(e) => setReference(e.target.value)} />
-        <button>Check</button>
-      </form>
-      {result && <p role="status">{result}</p>}
-    </details>
   );
 }
