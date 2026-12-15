@@ -14,6 +14,7 @@ def make_client(tmp_path, **overrides):
     settings.database_url = f"sqlite:///{(tmp_path / 'test.db').as_posix()}"
     settings.admin_token = "test-token"
     settings.llm_api_key = ""
+    settings.local_embedding_model = ""
     settings.rate_limit_per_minute = 1000
     for key, value in overrides.items():
         setattr(settings, key, value)

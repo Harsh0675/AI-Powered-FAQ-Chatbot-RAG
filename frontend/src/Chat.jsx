@@ -107,6 +107,13 @@ export default function Chat({ account, config }) {
             <p className="bubble mine">{m.question}</p>
             <div className="bubble theirs">
               <p>{m.answer}</p>
+              {m.confidence && (
+                <p className={`confidence ${m.confidence}`} title={t(m.confidence === "high"
+                  ? "The words and the meaning of your question both match this document."
+                  : "Only the words or only the meaning matched. Please check the source.")}>
+                  {t(m.confidence === "high" ? "Strong match" : "Possible match")}
+                </p>
+              )}
               {m.sources.length > 0 && (
                 <div className="sources">
                   {m.sources.map((s, i) => (

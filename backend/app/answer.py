@@ -1,7 +1,7 @@
 import re
 
-from . import llm
-from .search import tokenize
+from . import embeddings, llm
+from .search import cosine, tokenize
 
 NO_ANSWER = "I can't answer that confidently from the published documents. You can use \"Ask an Expert\" below."
 REFUSAL = ("Please don't share or ask for passwords, OTPs, PINs or card details here. "
@@ -41,10 +41,18 @@ def search_query(question: str, history: list) -> str:
     return question
 
 
-def extractive_answer(question: str, chunks: list, limit: int = 3) -> str:
+def extractive_answer(question: str, chunk, settings, limit: int = 3) -> str:
+    """Quote the sentences of the best passage that are closest to the question."""
     terms = set(tokenize(question))
-    sentences = [s.strip() for s in re.split(r"(?<=[.!?।])\s+", chunks[0].text) if s.strip()]
-    ordered = sorted(range(len(sentences)), key=lambda i: -len(terms & set(tokenize(sentences[i]))))
+    sentences = [s.strip() for s in re.split(r"(?<=[.!?।])\s+", chunk.text) if s.strip()]
+    words = [set(tokenize(s)) for s in sentences]
+    # A word found in every sentence (usually the topic) says little; a rare one points to the answer.
+    weight = {t: 1 / sum(t in w for w in words) for t in terms if any(t in w for w in words)}
+    scores = [sum(weight.get(t, 0) for t in terms & w) for w in words]
+    vectors = embeddings.embed(settings, [question, *sentences]) if len(sentences) > limit else None
+    if vectors:
+        scores = [score + 2 * cosine(vectors[0], v) for score, v in zip(scores, vectors[1:])]
+    ordered = sorted(range(len(sentences)), key=lambda i: -scores[i])
     return " ".join(sentences[i] for i in sorted(ordered[:limit]))[:1200]
 
 
@@ -59,4 +67,4 @@ def generate(question: str, query: str, chunks: list, history: list, settings) -
         reply = llm.chat(settings, messages)
         if reply:
             return (None if "NO_ANSWER" in reply else reply), True
-    return extractive_answer(query, chunks), False
+    return extractive_answer(query, chunks[0], settings), False

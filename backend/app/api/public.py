@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
-from .. import llm
+from .. import embeddings
 from ..answer import NO_ANSWER, REFUSAL, SENSITIVE, generate, search_query, small_talk
 from ..auth import check_password, hash_password, make_token
 from ..deps import audit, current_user, get_db, limit, require_row
@@ -68,7 +68,8 @@ def new_session(user=Depends(current_user), db: Session = Depends(get_db)):
 def turn(message: Message) -> dict:
     return {"id": message.id, "question": message.question, "answer": message.answer,
             "answered": message.answered, "kind": message.kind, "sources": message.sources,
-            "helpful": message.helpful}
+            "helpful": message.helpful,
+            "confidence": message.sources[0].get("confidence") if message.sources else None}
 
 
 @router.get("/chat/history")
@@ -101,8 +102,9 @@ def ask(body: Question, request: Request, user=Depends(current_user), db: Sessio
         query = search_query(question, earlier)
         published = db.scalars(select(Chunk).join(Document).where(Document.status == "published")
                                .options(selectinload(Chunk.document))).all()
-        vector = llm.embed(settings, [query]) if published else None
-        found = retrieve(query, published, vector[0] if vector else None)
+        vector = embeddings.embed(settings, [query]) if published else None
+        found, confidence = retrieve(query, published, vector[0] if vector else None,
+                                     threshold=settings.similarity_threshold)
         text = None
         if found:
             text, by_model = generate(question, query, found, earlier, settings)
@@ -117,6 +119,7 @@ def ask(body: Question, request: Request, user=Depends(current_user), db: Sessio
                 if key not in seen:
                     seen.add(key)
                     sources.append({"title": chunk.document.title, "page": chunk.page, "excerpt": chunk.text[:300]})
+            sources[0]["confidence"] = confidence
     message = Message(session_id=body.session_id, question=question, answer=text,
                       answered=answered, kind=kind, sources=sources)
     db.add(message)

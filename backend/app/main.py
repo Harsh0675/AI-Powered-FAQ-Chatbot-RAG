@@ -6,9 +6,11 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
+from . import embeddings
 from .api import public, staff
 from .config import Settings
 from .deps import RateLimiter
+from .ingest import index_missing
 from .models import Base
 
 
@@ -23,6 +25,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings
     app.state.sessions = sessionmaker(engine)
     app.state.limiter = RateLimiter()
+    if not embeddings.uses_api(settings):  # a paid API is never called just because the server started
+        with app.state.sessions() as db:
+            index_missing(db, settings)
     app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins,
                        allow_methods=["*"], allow_headers=["*"])
 
