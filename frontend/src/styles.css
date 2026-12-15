@@ -38,6 +38,11 @@ meter { width: 100%; }
 .sources summary { padding: 2px 10px; cursor: pointer; color: var(--accent); }
 .sources details[open] { flex-basis: 100%; }
 .sources details p { color: var(--muted); font-size: .875rem; }
+.bubble > p.confidence { display: inline-block; margin-top: 6px; padding: 0 8px; border-radius: 999px; font-size: .8rem; border: 1px solid var(--line); }
+.confidence.high { color: #14602b; border-color: #14602b; }
+.confidence.medium { color: #8a5a00; border-color: #8a5a00; }
+:root[data-theme="dark"] .confidence.high { color: #8fe0a6; border-color: #8fe0a6; }
+:root[data-theme="dark"] .confidence.medium { color: #ffd479; border-color: #ffd479; }
 .actions { margin-bottom: 0; }
 .actions button { padding: 4px 10px; font-size: .875rem; }
 .typing { display: flex; gap: 4px; padding: 16px 14px; }

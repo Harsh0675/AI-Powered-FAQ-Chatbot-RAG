@@ -1,55 +1,146 @@
 # AI-Powered FAQ Chatbot (RAG) for MPOnline Services
 
-Business requirements for an AI-powered FAQ chatbot that answers citizen questions using approved MPOnline service documents, cites source passages, and escalates unanswered or sensitive questions.
+A chatbot that answers citizens' questions about MPOnline services **only from approved documents**, shows the **source** of every answer and how **confident** it is, understands **English and Hindi**, and hands anything it cannot answer to a human expert.
 
-## Project documents
+> Student project built for an MPOnline internship. It is not an official MPOnline service, and the sample documents contain invented details.
 
-- [Business Requirements Document (Markdown)](AI_Powered_FAQ_Chatbot_RAG_BRD.md)
-- [Business Requirements Document (Word)](AI_Powered_FAQ_Chatbot_RAG_BRD.docx)
+![The chat answering a reworded English question and a Hindi question from English documents](docs/chat-screenshot.jpg)
 
-The brief describes the proposed scope and a five-week plan. This repository now contains a first working version covering part of it.
+## Contents
 
-## What works
+1. [The problem and the idea](#1-the-problem-and-the-idea)
+2. [Features](#2-features)
+3. [What makes this version advanced](#3-what-makes-this-version-advanced)
+4. [How an answer is produced (RAG)](#4-how-an-answer-is-produced-rag)
+5. [Architecture and tech stack](#5-architecture-and-tech-stack)
+6. [Evaluation results](#6-evaluation-results)
+7. [Run it locally](#7-run-it-locally)
+8. [Settings](#8-settings)
+9. [Tests](#9-tests)
+10. [Deploy on Render](#10-deploy-on-render)
+11. [Security and privacy](#11-security-and-privacy)
+12. [Project structure](#12-project-structure)
+13. [Limitations and future work](#13-limitations-and-future-work)
 
-- **Chat:** source-cited answers from published documents, greetings, follow-up questions, suggested questions, feedback, saved history when signed in, and a refusal for OTP or password sharing.
-- **Documents:** PDF, DOCX, TXT, MD and images; draft, review, publish and retire; a new version replaces the old one.
-- **Help:** Ask an Expert and grievance registration, both trackable by reference number.
-- **Staff:** accounts with user, expert, officer and admin roles; request and grievance queues; analytics with CSV export; audit log.
-- **With an AI key:** written answers in the question's language, meaning-based search, and reading of scanned pages.
+Also in this repository: the [Business Requirements Document](AI_Powered_FAQ_Chatbot_RAG_BRD.md) ([Word version](AI_Powered_FAQ_Chatbot_RAG_BRD.docx)), the [evaluation results](evaluation/RESULTS.md), [viva questions with answers](docs/VIVA_QA.md) and the [viva presentation](docs/AI_FAQ_Chatbot_Viva.pptx).
 
-## How an answer is produced
+---
+
+## 1. The problem and the idea
+
+Support staff answer the same questions about fees, documents and deadlines again and again, and citizens cannot easily search long rulebooks.
+
+A plain chatbot built on a language model can sound confident while inventing a fee or a deadline, which is unacceptable for government services. This project uses **RAG (Retrieval-Augmented Generation)**: the bot first *retrieves* the relevant passages from approved documents, then answers *from those passages only*. Every answer shows where it came from. If nothing relevant is found, it says so and offers an expert instead of guessing.
+
+## 2. Features
+
+**For citizens**
+- Chat with source-cited answers, suggested questions, follow-up questions ("what is *its* fee?"), and feedback (helpful or not).
+- English and Hindi: ask in either language; the interface also switches to Hindi, with dark mode and larger text.
+- A **Strong match / Possible match** badge on each answer.
+- *Ask an Expert* and *Grievance* forms, each giving a reference number that can be tracked.
+- Optional account: saved chat history and a list of your grievances.
+
+**For staff** (roles: user, expert, officer, admin)
+- Upload PDF, DOCX, TXT, MD or scanned images; review, publish and retire documents. A new version replaces the old one.
+- Queues for expert requests and grievances, flagged (unhelpful) answers, analytics with CSV export, and an audit log.
+
+## 3. What makes this version advanced
+
+| Upgrade | What it does | Where |
+|---|---|---|
+| **Hybrid search** | Combines keyword search (BM25) with *meaning* search (vector similarity). A reworded question or a Hindi question still finds the right English passage. | `backend/app/search.py` |
+| **Free local embeddings** | A small multilingual model runs on your computer, so meaning search works with no paid AI key. If it is not installed, the app falls back to keywords. | `backend/app/embeddings.py` |
+| **Reciprocal Rank Fusion** | Merges the two rankings fairly: a passage that both searches like rises to the top. | `search.retrieve` |
+| **Confidence badge** | "Strong match" when keywords and meaning agree, "Possible match" when only one does. | `search.retrieve`, `Chat.jsx` |
+| **Smarter quoted answers** | Without an AI key, the bot quotes the best sentences. Rare words (like *fee*) now count more than words repeated in every sentence (like the topic). | `answer.extractive_answer` |
+| **Automatic indexing** | Documents uploaded before the model existed get their vectors when the server starts. | `ingest.index_missing` |
+| **Measured accuracy** | A repeatable evaluation compares keyword-only and hybrid search on held-out questions. | `evaluation/` |
+
+## 4. How an answer is produced (RAG)
+
+```mermaid
+flowchart TD
+    Q[Question] --> S{Asks for or shares a secret,<br>or small talk?}
+    S -- yes --> C[Fixed reply]
+    S -- no --> F[Add the earlier topic<br>if it is a follow-up]
+    F --> K[Keyword search<br>BM25 ranking]
+    F --> V[Meaning search<br>embedding + cosine similarity]
+    K --> M[Reciprocal Rank Fusion<br>merge the two rankings]
+    V --> M
+    M -- nothing relevant --> E[No answer: offer Ask an Expert]
+    M -- passages found --> A{AI key set?}
+    A -- no --> X[Quote the best sentences<br>with their source]
+    A -- yes --> L[Model writes an answer<br>from those passages only]
+    L -- not covered --> E
+    X --> R[Answer + source + confidence]
+    L --> R
+```
+
+In words:
+
+1. **Ingest:** a document is read (OCR for scans), split into overlapping chunks of about 120 words, and each chunk is turned into a vector (a list of numbers that captures its meaning).
+2. **Retrieve:** the question is searched two ways. *BM25* rewards shared rare words. *Cosine similarity* between the question vector and each chunk vector rewards shared meaning, even in another language.
+3. **Fuse:** Reciprocal Rank Fusion gives each passage `1 / (60 + position)` from each list and adds them up.
+4. **Answer:** only the top passages are used. With an AI key, the model must reply `NO_ANSWER` if they do not cover the question; without one, the best sentences are quoted.
+5. **Safety:** only *published* documents are searched. OTP, password or card details are refused and not stored.
+
+## 5. Architecture and tech stack
 
 ```mermaid
 flowchart LR
-    Q[Question] --> S{Asks for or shares<br>a secret, or small talk?}
-    S -- yes --> C[Fixed reply]
-    S -- no --> R[Search published passages<br>keywords, plus meaning if enabled]
-    R -- nothing relevant --> E[No answer: Ask an Expert]
-    R -- matches --> K{AI key set?}
-    K -- no --> X[Quote the best sentences<br>with their source]
-    K -- yes --> M[Model writes an answer<br>from those passages only]
-    M -- not covered --> E
+    U[Browser<br>React + Vite] -- REST / JSON --> A[FastAPI backend]
+    A --> D[(SQLite or PostgreSQL<br>via SQLAlchemy)]
+    A --> E[Local embedding model<br>fastembed, optional]
+    A -.optional.-> P[OpenAI-compatible AI API<br>answers, embeddings, scan reading]
 ```
 
-The API is FastAPI with SQLAlchemy (SQLite or PostgreSQL), and the chat page is React built with Vite.
+| Part | Technology | Why |
+|---|---|---|
+| Backend | Python 3.13, FastAPI | Fast to build, automatic validation, easy tests |
+| Database | SQLAlchemy with SQLite (local) or PostgreSQL (hosted) | The same code runs in both |
+| Search | Own BM25 plus cosine similarity over stored vectors | Small, transparent and explainable |
+| Embeddings | `paraphrase-multilingual-MiniLM-L12-v2` via `fastembed` | Free, runs on CPU, supports Hindi |
+| Documents | `pypdf`, `python-docx` (and a vision model for scans) | PDF, Word and scanned pages |
+| Sign-in | JWT tokens, `scrypt` password hashing | Standard and secure |
+| Frontend | React 19, Vite | Small, fast single-page app |
+| Delivery | GitHub Actions CI, Render | Tests and build on every push; one-service deploy |
 
-## Not built yet
+## 6. Evaluation results
 
-Grievance attachments, email or SMS updates, malware scanning of uploads, password reset, database migrations and backups, and the accuracy and load testing in the requirements document.
+`python evaluation/evaluate.py` publishes six invented sample documents and asks 37 questions through the real API: plain, reworded, Hindi, and out-of-scope. Half are used to choose the similarity setting (`SIMILARITY_THRESHOLD`, 0.40); the other half are held back and scored.
 
-## Run it locally
+| Measure (held-out test questions) | Keyword search only | Hybrid search |
+|---|---|---|
+| Right document found | 4/13 (31%) | **11/13 (85%)** |
+| Correct answer, same words | 3/4 (75%) | 4/4 (100%) |
+| Correct answer, reworded | 0/6 (0%) | 3/6 (50%) |
+| Correct answer, Hindi | 0/3 (0%) | 2/3 (67%) |
+| Correctly refused, out of scope | 6/6 (100%) | 6/6 (100%) |
+| **Overall correct behaviour** | **9/19 (47%)** | **15/19 (79%)** |
+| Slowest response | 0.13 s | 0.22 s |
 
-Needs Python 3.13 and Node.js. Commands are for Windows PowerShell, from the repository root. On Windows, keep the virtual environment on a short path to avoid "filename too long" errors.
+How to read this honestly:
+- The test set is small (19 questions) and the documents are short, so treat it as a demonstration of the method, not a guarantee for real MPOnline documents.
+- While reading the first test run, a real bug in sentence selection was found and fixed (and a regression test added). Test results before and after: 14/19 and 15/19. The threshold was chosen on the dev half only.
+- The requirements document sets a target of at least 90% answered questions and 85% relevant retrieval. Retrieval reached 85% here; overall answer correctness (79%) is below 90%, and the four remaining misses are listed in [evaluation/RESULTS.md](evaluation/RESULTS.md).
+- No paid AI service was used, so results are repeatable. A larger model writing the answers would likely help the reworded questions most.
+
+## 7. Run it locally
+
+Needs Python 3.13 and Node.js. Commands are for Windows PowerShell, from the repository root. Keep the virtual environment on a short path to avoid "filename too long" errors.
 
 ```powershell
 python -m venv $HOME\faq-venv
-& $HOME\faq-venv\Scripts\python.exe -m pip install -r backend\requirements.txt
+& $HOME\faq-venv\Scripts\python.exe -m pip install -r backend\requirements-ai.txt
 Copy-Item .env.example .env
 # Edit .env and set ADMIN_TOKEN
 & $HOME\faq-venv\Scripts\python.exe backend\run.py
 ```
 
-In a second terminal:
+`requirements-ai.txt` adds the local meaning-search model (about 220 MB, downloaded the first time it is used). Use `requirements.txt` instead for keyword search only.
+
+In a second terminal, for development with live reload:
 
 ```powershell
 cd frontend
@@ -57,28 +148,76 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:5173. To try it, go to **Admin**, sign in with your token, upload `sample_docs/sample-domicile-certificate.txt` (invented test content, not official rules) and publish it. The database file is created where you start the backend.
+Open http://localhost:5173. Or run `npm run build` once and open http://localhost:8000, where the API also serves the built page.
 
-## Settings
+To try it, go to **Staff sign-in**, enter your `ADMIN_TOKEN`, and upload the files in `evaluation/documents/` (or `sample_docs/`), then publish them. Ask, for example: *"I typed my name wrong on the exam form, how do I fix it?"* or *"पैसे कट गए लेकिन रसीद नहीं मिली, क्या करें?"*
+
+## 8. Settings
 
 | Variable | Purpose |
 |---|---|
 | `ADMIN_TOKEN` | Server owner's key for the Staff screen. Use it to give the first account the admin role. |
 | `DATABASE_URL` | PostgreSQL URL. Without it, a local SQLite file is used. |
 | `JWT_SECRET` | Long random value that keeps people signed in across restarts. |
-| `LLM_API_KEY`, `LLM_MODEL` | Turn on written answers and scan reading (any OpenAI-compatible API; the model must accept images for scans). |
-| `LLM_BASE_URL` | The provider's API address. |
-| `LLM_EMBEDDING_MODEL` | Turns on meaning-based search for documents uploaded afterwards. |
+| `LOCAL_EMBEDDING_MODEL` | Model for free meaning search. Default is the multilingual MiniLM model. Set to `off` for keywords only. |
+| `SIMILARITY_THRESHOLD` | How close in meaning a passage must be (0 to 1). Default 0.40, chosen on the evaluation's dev questions. |
+| `LLM_API_KEY`, `LLM_MODEL`, `LLM_BASE_URL` | Optional: written answers and scan reading from any OpenAI-compatible API (the model must accept images for scans). |
+| `LLM_EMBEDDING_MODEL` | Optional: use the API's embeddings instead of the local model. |
+| `CORS_ORIGINS`, `RATE_LIMIT_PER_MINUTE` | Allowed browser origins and per-address request limit. |
 
-With an AI key set, questions, matching passages, document text and scanned pages are sent to that provider.
+With an AI key set, questions, matching passages, document text and scanned pages are sent to that provider. The local model sends nothing anywhere.
 
-## Deploy on Render
-
-`render.yaml` describes one web service that builds the chat page and serves it with the API. Set the variables above under the service's **Environment** tab. Without a PostgreSQL `DATABASE_URL`, everything stored is erased on each restart or deploy.
-
-## Tests
+## 9. Tests
 
 ```powershell
 cd backend
 & $HOME\faq-venv\Scripts\python.exe -m pytest
 ```
+
+27 tests cover the answer flow, publishing rules, sign-in and roles, privacy of chat history, rate limiting, uploads, analytics, grievances, and the hybrid search (with a fake embedding model so no download is needed). GitHub Actions runs them and builds the frontend on every push.
+
+To repeat the evaluation: `python evaluation/evaluate.py` (add `--tune` to compare thresholds on the dev questions).
+
+## 10. Deploy on Render
+
+`render.yaml` describes one web service that builds the chat page and serves it with the API, plus a PostgreSQL database. Set the variables above under the service's **Environment** tab. Without a PostgreSQL `DATABASE_URL`, everything stored is erased on each restart or deploy.
+
+The deployment installs `requirements.txt` only, because the free plan may not have enough memory for the local model. It therefore uses keyword search unless an AI key with `LLM_EMBEDDING_MODEL` is set. Use `requirements-ai.txt` on a plan with at least 1 GB of memory to get hybrid search.
+
+## 11. Security and privacy
+
+- Passwords are hashed with `scrypt`; sign-ins use signed JWT tokens that expire after 12 hours.
+- Roles limit what staff can do; the server's `ADMIN_TOKEN` is compared in constant time.
+- Rate limits on every public action, and a stricter limit on sign-in attempts.
+- Questions containing OTPs, passwords or card numbers are refused and never stored.
+- Analytics exports contain counts only, with no question text or personal details, and are protected against spreadsheet formula injection.
+- Retrieved passages are treated as data: the model is told to ignore instructions written inside them.
+- Every document and account change is written to an audit log.
+
+## 12. Project structure
+
+```
+backend/
+  app/
+    main.py          app setup, serves the built frontend
+    api/public.py    chat, accounts, grievances, status lookup
+    api/staff.py     documents, queues, analytics, users, audit log
+    search.py        BM25, cosine similarity, Reciprocal Rank Fusion
+    embeddings.py    local or API embeddings
+    answer.py        small talk, safety check, quoted or model-written answer
+    ingest.py        reading documents, chunking, indexing
+    llm.py           optional OpenAI-compatible API calls
+    models.py        database tables
+  tests/             27 automated tests
+frontend/src/        React screens: Chat, Grievance, Account, Staff
+evaluation/          sample documents, questions, evaluate.py, RESULTS.md
+docs/                screenshot and viva questions
+```
+
+## 13. Limitations and future work
+
+- **Small evaluation:** 37 questions on invented documents. Next step: test with real approved documents and many more questions.
+- **Chunking:** fixed-size word chunks. Splitting by headings and sentences would keep rules together.
+- **Search speed:** all published vectors are compared on each question, which is fine for hundreds of documents. A vector database (such as pgvector) would scale further.
+- **Reranking:** a cross-encoder could reorder the top results to fix reworded misses.
+- **Not built yet:** grievance attachments, email or SMS updates, malware scanning of uploads, password reset, database migrations and backups, and load testing from the requirements document.

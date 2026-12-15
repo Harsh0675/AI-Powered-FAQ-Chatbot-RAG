@@ -3,7 +3,10 @@ import io
 from docx import Document as DocxDocument
 from pypdf import PdfReader
 
-from . import llm
+from sqlalchemy import select
+
+from . import embeddings, llm
+from .models import Chunk
 
 ALLOWED = (".pdf", ".docx", ".txt", ".md", ".png", ".jpg", ".jpeg")
 
@@ -53,3 +56,15 @@ def chunk_text(text: str, size: int = 120, overlap: int = 30) -> list[str]:
         if start + size >= len(words):
             break
     return chunks
+
+
+def index_missing(db, settings) -> int:
+    """Give a vector to passages uploaded before the local model was available."""
+    probe = embeddings.embed(settings, ["size check"])
+    if not probe:
+        return 0
+    stale = [c for c in db.scalars(select(Chunk)) if not c.embedding or len(c.embedding) != len(probe[0])]
+    for chunk, vector in zip(stale, embeddings.embed(settings, [c.text for c in stale]) or []):
+        chunk.embedding = vector
+    db.commit()
+    return len(stale)

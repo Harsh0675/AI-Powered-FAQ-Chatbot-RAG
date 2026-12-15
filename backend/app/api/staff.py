@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, Resp
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from .. import llm
+from .. import embeddings
 from ..deps import STAFF_ROLES, audit, get_db, require_role, require_row
 from ..ingest import ALLOWED, Rejected, chunk_text, extract_pages
 from ..models import AuditEntry, Chunk, Document, Escalation, Grievance, Message, User, now
@@ -55,7 +55,7 @@ def upload(request: Request, file: UploadFile = File(...), title: str = Form("")
         raise HTTPException(422, "No text found in that file.")
     title = (title.strip() or filename)[:200]
     versions = db.scalars(select(Document.version).where(Document.title == title)).all()
-    for chunk, vector in zip(chunks, llm.embed(settings, [c.text for c in chunks]) or []):
+    for chunk, vector in zip(chunks, embeddings.embed(settings, [c.text for c in chunks]) or []):
         chunk.embedding = vector
     doc = Document(title=title, filename=filename[:255], category=category, uploaded_by=actor,
                    version=max(versions, default=0) + 1, chunks=chunks)

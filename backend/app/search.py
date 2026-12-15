@@ -1,4 +1,4 @@
-"""Small in-process BM25 ranking over published chunks."""
+"""Hybrid search: BM25 keyword ranking combined with meaning (vector) ranking."""
 import math
 import re
 from collections import Counter
@@ -49,12 +49,26 @@ def cosine(a: list, b: list) -> float:
     return sum(x * y for x, y in zip(a, b)) / norm if norm else 0.0
 
 
-def retrieve(query: str, chunks: list, query_vector: list | None, top_k: int = 4, threshold: float = 0.55) -> list:
-    """Keyword matches first, then passages that are close in meaning (when embeddings exist)."""
-    found = rank(query, chunks, top_k)
+def retrieve(query: str, chunks: list, query_vector: list | None, top_k: int = 4,
+             threshold: float = 0.55) -> tuple[list, str | None]:
+    """Return (passages, confidence).
+
+    Each search ranks the passages on its own, and Reciprocal Rank Fusion adds 1 / (60 + position)
+    from each list, so a passage both searches like rises to the top. Confidence is "high" when
+    both found the best passage and "medium" when only one did.
+    """
+    by_words = rank(query, chunks, top_k=top_k * 2)
+    by_meaning = []
     if query_vector:
         close = sorted(((cosine(query_vector, c.embedding), c) for c in chunks
                         if c.embedding and len(c.embedding) == len(query_vector)),
                        key=lambda pair: pair[0], reverse=True)
-        found += [c for score, c in close[:top_k] if score >= threshold and c not in found]
-    return found[:top_k]
+        by_meaning = [c for score, c in close[:top_k * 2] if score >= threshold]
+    scores = {}
+    for ranking in (by_words, by_meaning):
+        for position, chunk in enumerate(ranking, 1):
+            scores[chunk] = scores.get(chunk, 0) + 1 / (60 + position)
+    found = sorted(scores, key=scores.get, reverse=True)[:top_k]
+    if not found:
+        return [], None
+    return found, "high" if found[0] in by_words and found[0] in by_meaning else "medium"

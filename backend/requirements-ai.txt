@@ -1,0 +1,4 @@
+# Optional: meaning-based search with a model that runs on your computer (about 220 MB, downloaded once).
+# Left out of requirements.txt because small free servers may not have the memory for it.
+-r requirements.txt
+fastembed

@@ -17,6 +17,11 @@ class Settings:
         self.llm_base_url = (os.getenv("LLM_BASE_URL") or "https://api.openai.com/v1").rstrip("/")
         self.llm_model = os.getenv("LLM_MODEL", "")
         self.embedding_model = os.getenv("LLM_EMBEDDING_MODEL", "")
+        # A free model that runs on this computer (English, Hindi and more). "off" disables it.
+        local = os.getenv("LOCAL_EMBEDDING_MODEL") or "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
+        self.local_embedding_model = "" if local.lower() == "off" else local
+        # How close in meaning a passage must be (0 to 1). The right value depends on the model.
+        self.similarity_threshold = float(os.getenv("SIMILARITY_THRESHOLD") or 0.40)
         self.cors_origins = [o.strip() for o in os.getenv("CORS_ORIGINS", "http://localhost:5173").split(",") if o.strip()]
         self.max_upload_bytes = 10 * 1024 * 1024
         self.max_ocr_pages = 20
