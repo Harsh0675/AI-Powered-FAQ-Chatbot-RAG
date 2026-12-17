@@ -10,7 +10,7 @@ from . import embeddings
 from .api import public, staff
 from .config import Settings
 from .deps import RateLimiter
-from .ingest import index_missing
+from .ingest import index_missing, seed_samples
 from .models import Base
 
 
@@ -25,6 +25,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings
     app.state.sessions = sessionmaker(engine)
     app.state.limiter = RateLimiter()
+    if settings.seed_samples:
+        with app.state.sessions() as db:
+            seed_samples(db)
     if not embeddings.uses_api(settings):  # a paid API is never called just because the server started
         with app.state.sessions() as db:
             index_missing(db, settings)

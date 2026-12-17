@@ -1,4 +1,5 @@
 import io
+from pathlib import Path
 
 from docx import Document as DocxDocument
 from pypdf import PdfReader
@@ -6,7 +7,7 @@ from pypdf import PdfReader
 from sqlalchemy import select
 
 from . import embeddings, llm
-from .models import Chunk
+from .models import Chunk, Document
 
 ALLOWED = (".pdf", ".docx", ".txt", ".md", ".png", ".jpg", ".jpeg")
 
@@ -56,6 +57,20 @@ def chunk_text(text: str, size: int = 120, overlap: int = 30) -> list[str]:
         if start + size >= len(words):
             break
     return chunks
+
+
+SAMPLES = Path(__file__).resolve().parents[2] / "evaluation" / "documents"
+
+
+def seed_samples(db):
+    """Publish the sample documents, but only into a database that has no documents at all."""
+    if db.scalar(select(Document.id).limit(1)) is not None:
+        return
+    for path in sorted(SAMPLES.glob("*.txt")):
+        chunks = [Chunk(page=None, text=text) for text in chunk_text(path.read_text("utf-8-sig"))]
+        db.add(Document(title=path.stem, filename=path.name, status="published",
+                        uploaded_by="sample data", chunks=chunks))
+    db.commit()
 
 
 def index_missing(db, settings) -> int:
