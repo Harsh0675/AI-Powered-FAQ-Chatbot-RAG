@@ -175,7 +175,7 @@ cd backend
 & $HOME\faq-venv\Scripts\python.exe -m pytest
 ```
 
-28 tests cover the answer flow, publishing rules, sign-in and roles, privacy of chat history, rate limiting, uploads, analytics, grievances, and the hybrid search (with a fake embedding model so no download is needed). GitHub Actions runs them and builds the frontend on every push.
+29 tests cover the answer flow, publishing rules, sign-in and roles, privacy of chat history, rate limiting, uploads, analytics, grievances, and the hybrid search (with a fake embedding model so no download is needed). GitHub Actions runs them and builds the frontend on every push.
 
 To repeat the evaluation: `python evaluation/evaluate.py` (add `--tune` to compare thresholds on the dev questions).
 
@@ -209,7 +209,7 @@ backend/
     ingest.py        reading documents, chunking, indexing
     llm.py           optional OpenAI-compatible API calls
     models.py        database tables
-  tests/             28 automated tests
+  tests/             29 automated tests
 frontend/src/        React screens: Chat, Grievance, Account, Staff
 evaluation/          sample documents, questions, evaluate.py, RESULTS.md
 docs/                screenshot and viva questions

@@ -253,3 +253,13 @@ def test_sample_documents_load_only_into_an_empty_database(tmp_path):
     assert "30 rupees" in ask(client, sid, "What is the fee for an income certificate?")["answer"]
     again = make_client(tmp_path, seed_samples=True)  # a restart must not add copies
     assert len(again.get("/api/admin/documents", headers=ADMIN).json()) == 6
+
+
+def test_a_topic_shared_by_two_documents_quotes_both(tmp_path):
+    client = make_client(tmp_path, seed_samples=True)
+    sid = session_id(client)
+    broad = ask(client, sid, "Tell me about certificates")
+    assert {s["title"] for s in broad["sources"]} == {"Income certificate", "Domicile certificate"}
+    assert "yearly earnings" in broad["answer"] and "domicile certificate" in broad["answer"].lower()
+    narrow = ask(client, sid, "What is the fee for an income certificate?")
+    assert [s["title"] for s in narrow["sources"]] == ["Income certificate"]
