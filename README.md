@@ -163,6 +163,7 @@ To try it, go to **Staff sign-in**, enter your `ADMIN_TOKEN`, and upload the fil
 | `SIMILARITY_THRESHOLD` | How close in meaning a passage must be (0 to 1). Default 0.40, chosen on the evaluation's dev questions. |
 | `LLM_API_KEY`, `LLM_MODEL`, `LLM_BASE_URL` | Optional: written answers and scan reading from any OpenAI-compatible API (the model must accept images for scans). |
 | `LLM_EMBEDDING_MODEL` | Optional: use the API's embeddings instead of the local model. |
+| `SEED_SAMPLES` | `true` publishes the six invented sample documents when the database has no documents. For demos only. |
 | `CORS_ORIGINS`, `RATE_LIMIT_PER_MINUTE` | Allowed browser origins and per-address request limit. |
 
 With an AI key set, questions, matching passages, document text and scanned pages are sent to that provider. The local model sends nothing anywhere.
@@ -174,7 +175,7 @@ cd backend
 & $HOME\faq-venv\Scripts\python.exe -m pytest
 ```
 
-27 tests cover the answer flow, publishing rules, sign-in and roles, privacy of chat history, rate limiting, uploads, analytics, grievances, and the hybrid search (with a fake embedding model so no download is needed). GitHub Actions runs them and builds the frontend on every push.
+28 tests cover the answer flow, publishing rules, sign-in and roles, privacy of chat history, rate limiting, uploads, analytics, grievances, and the hybrid search (with a fake embedding model so no download is needed). GitHub Actions runs them and builds the frontend on every push.
 
 To repeat the evaluation: `python evaluation/evaluate.py` (add `--tune` to compare thresholds on the dev questions).
 
@@ -208,7 +209,7 @@ backend/
     ingest.py        reading documents, chunking, indexing
     llm.py           optional OpenAI-compatible API calls
     models.py        database tables
-  tests/             27 automated tests
+  tests/             28 automated tests
 frontend/src/        React screens: Chat, Grievance, Account, Staff
 evaluation/          sample documents, questions, evaluate.py, RESULTS.md
 docs/                screenshot and viva questions

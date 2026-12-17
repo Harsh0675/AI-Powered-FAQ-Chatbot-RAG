@@ -15,6 +15,7 @@ def make_client(tmp_path, **overrides):
     settings.admin_token = "test-token"
     settings.llm_api_key = ""
     settings.local_embedding_model = ""
+    settings.seed_samples = False
     settings.rate_limit_per_minute = 1000
     for key, value in overrides.items():
         setattr(settings, key, value)
@@ -243,3 +244,12 @@ def test_scan_without_model_is_explained(client):
 def test_postgres_urls_name_the_driver(monkeypatch):
     monkeypatch.setenv("DATABASE_URL", "postgres://u:p@host/db")
     assert Settings().database_url == "postgresql+psycopg://u:p@host/db"
+
+
+def test_sample_documents_load_only_into_an_empty_database(tmp_path):
+    assert make_client(tmp_path).get("/api/config").json()["suggestions"] == []  # off by default
+    client = make_client(tmp_path, seed_samples=True)
+    sid = session_id(client)
+    assert "30 rupees" in ask(client, sid, "What is the fee for an income certificate?")["answer"]
+    again = make_client(tmp_path, seed_samples=True)  # a restart must not add copies
+    assert len(again.get("/api/admin/documents", headers=ADMIN).json()) == 6

@@ -18,6 +18,8 @@ services:
     startCommand: python backend/run.py
     healthCheckPath: /health
     envVars:
+      - key: SEED_SAMPLES
+        value: "true"
       - key: PYTHON_VERSION
         value: 3.13.17
       - key: DATABASE_URL

@@ -22,6 +22,8 @@ class Settings:
         self.local_embedding_model = "" if local.lower() == "off" else local
         # How close in meaning a passage must be (0 to 1). The right value depends on the model.
         self.similarity_threshold = float(os.getenv("SIMILARITY_THRESHOLD") or 0.40)
+        # Publish the invented sample documents when the database has none (for demos).
+        self.seed_samples = os.getenv("SEED_SAMPLES", "").lower() == "true"
         self.cors_origins = [o.strip() for o in os.getenv("CORS_ORIGINS", "http://localhost:5173").split(",") if o.strip()]
         self.max_upload_bytes = 10 * 1024 * 1024
         self.max_ocr_pages = 20
