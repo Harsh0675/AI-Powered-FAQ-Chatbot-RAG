@@ -56,6 +56,19 @@ def extractive_answer(question: str, chunk, settings, limit: int = 3) -> str:
     return " ".join(sentences[i] for i in sorted(ordered[:limit]))[:1200]
 
 
+def quoted_passages(query: str, chunks: list) -> list:
+    """Which passages to quote without a model: usually just the best one.
+
+    A broad question such as "certificates" names several documents equally, so quote each of them.
+    """
+    terms = set(tokenize(query))
+    named = {}
+    for chunk in chunks:
+        if terms and terms <= set(tokenize(chunk.document.title)):
+            named.setdefault(chunk.document_id, chunk)
+    return list(named.values())[:3] if len(named) > 1 else chunks[:1]
+
+
 def generate(question: str, query: str, chunks: list, history: list, settings) -> tuple[str | None, bool]:
     """Return (answer, written_by_model). The answer is None when the passages don't cover it."""
     if settings.llm_ready:
@@ -67,4 +80,4 @@ def generate(question: str, query: str, chunks: list, history: list, settings) -
         reply = llm.chat(settings, messages)
         if reply:
             return (None if "NO_ANSWER" in reply else reply), True
-    return extractive_answer(query, chunks[0], settings), False
+    return "\n\n".join(extractive_answer(query, c, settings) for c in quoted_passages(query, chunks)), False

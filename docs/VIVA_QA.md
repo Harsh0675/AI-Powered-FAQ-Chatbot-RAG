@@ -46,7 +46,7 @@ The minimum closeness for a passage to count. Too low and the bot answers things
 Documents are cut into pieces of about 120 words so the search can return the relevant part. Chunks overlap by 30 words so a sentence cut at the edge still appears whole in one chunk.
 
 **What happens without an AI key?**
-The bot quotes the best sentences from the top passage. Sentences are scored by rare-word matches plus meaning similarity.
+The bot quotes the best sentences from the top passage (from each document, if a broad question like "certificates" names several). Sentences are scored by rare-word matches plus meaning similarity.
 
 **What happens when an AI key is set?**
 A language model writes the answer from the retrieved passages only, in the question's language, and must reply `NO_ANSWER` if they do not cover it.

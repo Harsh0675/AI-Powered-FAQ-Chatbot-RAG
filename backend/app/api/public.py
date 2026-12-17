@@ -5,7 +5,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from .. import embeddings
-from ..answer import NO_ANSWER, REFUSAL, SENSITIVE, generate, search_query, small_talk
+from ..answer import NO_ANSWER, REFUSAL, SENSITIVE, generate, quoted_passages, search_query, small_talk
 from ..auth import check_password, hash_password, make_token
 from ..deps import audit, current_user, get_db, limit, require_row
 from ..models import ChatSession, Chunk, Document, Escalation, Grievance, Message, User, now
@@ -112,9 +112,9 @@ def ask(body: Question, request: Request, user=Depends(current_user), db: Sessio
             text = NO_ANSWER
         else:
             answered = True
-            # A quoted answer comes from the top passage only.
+            # Show as sources only the passages the answer was taken from.
             seen = set()
-            for chunk in found if by_model else found[:1]:
+            for chunk in found if by_model else quoted_passages(query, found):
                 key = (chunk.document_id, chunk.page)
                 if key not in seen:
                     seen.add(key)
