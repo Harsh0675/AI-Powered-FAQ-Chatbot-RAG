@@ -1,5 +1,10 @@
 # AI-Powered FAQ Chatbot (RAG) for MPOnline Services
 
+[![CI](https://github.com/Harsh0675/AI-Powered-FAQ-Chatbot-RAG/actions/workflows/ci.yml/badge.svg)](https://github.com/Harsh0675/AI-Powered-FAQ-Chatbot-RAG/actions/workflows/ci.yml)
+![Python 3.13](https://img.shields.io/badge/python-3.13-blue)
+![React 19](https://img.shields.io/badge/react-19-61dafb)
+![Tests](https://img.shields.io/badge/tests-29%20passing-brightgreen)
+
 A chatbot that answers citizens' questions about MPOnline services **only from approved documents**, shows the **source** of every answer and how **confident** it is, understands **English and Hindi**, and hands anything it cannot answer to a human expert.
 
 > Student project built for an MPOnline internship. It is not an official MPOnline service, and the sample documents contain invented details.
@@ -7,6 +12,28 @@ A chatbot that answers citizens' questions about MPOnline services **only from a
 **Live demo:** https://mponline-faq-chatbot.onrender.com (free hosting: the first page load after a quiet period can take about a minute, and it uses keyword search only; run it locally for meaning and Hindi search).
 
 ![The chat answering a reworded English question and a Hindi question from English documents](docs/chat-screenshot.jpg)
+
+## At a glance
+
+| | |
+|---|---|
+| **Live demo** | https://mponline-faq-chatbot.onrender.com |
+| **What it does** | Answers only from approved documents, shows the source and a confidence badge, hands unanswered questions to an expert |
+| **How** | RAG: keyword search (BM25) + meaning search (embeddings), merged by Reciprocal Rank Fusion |
+| **Languages** | English and Hindi (question and interface) |
+| **Measured** | 47% → 79% correct on 19 held-out questions; right document found 31% → 85% |
+| **Stack** | FastAPI, SQLAlchemy, React 19, Vite, SQLite or PostgreSQL |
+| **Quality** | 29 automated tests, GitHub Actions CI |
+
+### Try these questions
+
+| Ask | Shows |
+|---|---|
+| *What is the application fee for a domicile certificate?* | Quoted answer with its source (works on the live site) |
+| *Tell me about certificates* (or click the **Certificates** tile) | A broad topic quotes every matching document |
+| *I typed my name wrong on the exam form, how do I fix it?* | Reworded question found by meaning search (run locally) |
+| *पैसे कट गए लेकिन रसीद नहीं मिली, क्या करें?* | A Hindi question answered from English documents (run locally) |
+| *How do I renew my passport?* | Not in the documents, so it says so and offers **Ask an Expert** |
 
 ## Contents
 
@@ -39,7 +66,7 @@ A plain chatbot built on a language model can sound confident while inventing a 
 **For citizens**
 - Chat with source-cited answers, suggested questions, follow-up questions ("what is *its* fee?"), and feedback (helpful or not).
 - English and Hindi: ask in either language; the interface also switches to Hindi, with dark mode and larger text.
-- A **Strong match / Possible match** badge on each answer.
+- A **Strong match / Possible match** badge on each answer. A broad topic such as "certificates" quotes every matching document, each with its own source.
 - *Ask an Expert* and *Grievance* forms, each giving a reference number that can be tracked.
 - Optional account: saved chat history and a list of your grievances.
 
@@ -188,6 +215,8 @@ To repeat the evaluation: `python evaluation/evaluate.py` (add `--tune` to compa
 `render.yaml` describes one web service that builds the chat page and serves it with the API, plus a PostgreSQL database. Set the variables above under the service's **Environment** tab. Without a PostgreSQL `DATABASE_URL`, everything stored is erased on each restart or deploy.
 
 The deployment installs `requirements.txt` only, because the free plan may not have enough memory for the local model. It therefore uses keyword search unless an AI key with `LLM_EMBEDDING_MODEL` is set. Use `requirements-ai.txt` on a plan with at least 1 GB of memory to get hybrid search.
+
+`render.yaml` sets `SEED_SAMPLES=true`, so the six sample documents are published automatically when the database is empty. Remove that setting before using real documents.
 
 ## 11. Security and privacy
 
