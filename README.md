@@ -4,6 +4,8 @@ A chatbot that answers citizens' questions about MPOnline services **only from a
 
 > Student project built for an MPOnline internship. It is not an official MPOnline service, and the sample documents contain invented details.
 
+**Live demo:** https://mponline-faq-chatbot.onrender.com (free hosting: the first page load after a quiet period can take about a minute, and it uses keyword search only; run it locally for meaning and Hindi search).
+
 ![The chat answering a reworded English question and a Hindi question from English documents](docs/chat-screenshot.jpg)
 
 ## Contents
@@ -131,10 +133,12 @@ How to read this honestly:
 Needs Python 3.13 and Node.js. Commands are for Windows PowerShell, from the repository root. Keep the virtual environment on a short path to avoid "filename too long" errors.
 
 ```powershell
+git clone https://github.com/Harsh0675/AI-Powered-FAQ-Chatbot-RAG.git
+cd AI-Powered-FAQ-Chatbot-RAG
 python -m venv $HOME\faq-venv
 & $HOME\faq-venv\Scripts\python.exe -m pip install -r backend\requirements-ai.txt
 Copy-Item .env.example .env
-# Edit .env and set ADMIN_TOKEN
+# Edit .env: set ADMIN_TOKEN, and set SEED_SAMPLES=true to publish the sample documents automatically
 & $HOME\faq-venv\Scripts\python.exe backend\run.py
 ```
 
@@ -148,9 +152,9 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:5173. Or run `npm run build` once and open http://localhost:8000, where the API also serves the built page.
+Open http://localhost:5173. Or run `npm run build` once in `frontend` and open http://localhost:8000, where the API also serves the built page. This route was checked from a fresh clone of this repository.
 
-To try it, go to **Staff sign-in**, enter your `ADMIN_TOKEN`, and upload the files in `evaluation/documents/` (or `sample_docs/`), then publish them. Ask, for example: *"I typed my name wrong on the exam form, how do I fix it?"* or *"पैसे कट गए लेकिन रसीद नहीं मिली, क्या करें?"*
+With `SEED_SAMPLES=true` the six sample documents are already published on first start. Otherwise go to **Staff sign-in**, enter your `ADMIN_TOKEN`, upload the files in `evaluation/documents/`, and publish them. Press Ctrl+C in the terminal to stop the server. Ask, for example: *"I typed my name wrong on the exam form, how do I fix it?"* or *"पैसे कट गए लेकिन रसीद नहीं मिली, क्या करें?"*
 
 ## 8. Settings
 
