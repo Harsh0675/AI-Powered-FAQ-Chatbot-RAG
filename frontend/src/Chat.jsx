@@ -5,7 +5,7 @@ import { Avatar, Reference, useT } from "./ui.jsx";
 
 const TILES = ["Certificates", "Examinations", "Admissions", "Payments", "Kiosk"];
 
-export default function Chat({ account, config }) {
+export default function Chat({ account, config, onAccount }) {
   const t = useT();
   const session = useRef(null);
   const body = useRef(null);
@@ -89,6 +89,8 @@ export default function Chat({ account, config }) {
     });
   }
 
+  const [menu, setMenu] = useState(false);
+
   function newChat() {
     session.current = null;
     setMessages([]);
@@ -110,7 +112,17 @@ export default function Chat({ account, config }) {
             <strong>{t("MPOnline Assistant")}</strong>
             <span className="online"><i aria-hidden="true" />{t("Online now")}</span>
           </div>
-          <button className="menu" onClick={newChat} aria-label={t("New chat")} title={t("New chat")}>•••</button>
+          <div className="menu-wrap">
+            <button className="menu" onClick={() => setMenu(!menu)} aria-label={t("Menu")} aria-expanded={menu}>•••</button>
+            {menu && (
+              <div className="menu-list" role="menu" onMouseLeave={() => setMenu(false)}>
+                <button role="menuitem" onClick={() => { setMenu(false); newChat(); }}>{t("New chat")}</button>
+                <button role="menuitem" onClick={() => { setMenu(false); onAccount(); }}>
+                  {t(account ? "Sign out" : "Sign in")}
+                </button>
+              </div>
+            )}
+          </div>
         </div>
 
         <div className="widget-body" ref={body}>

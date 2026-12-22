@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import Account, { LoginPage } from "./Account.jsx";
+import { LoginPage } from "./Account.jsx";
 import { api, auth } from "./api.js";
 import Chat from "./Chat.jsx";
 import Grievance from "./Grievance.jsx";
@@ -37,10 +37,16 @@ export default function App() {
 
 function Shell({ toggles }) {
   const t = useT();
-  const [tab, setTab] = useState("chat");
+  const [tab, setTab] = useState(() => (window.location.hash === "#staff" ? "staff" : "chat"));
   const [account, setAccount] = useState(auth.get);
   const [config, setConfig] = useState({ categories: [], suggestions: [] });
   const [guest, setGuest] = useState(() => sessionStorage.getItem("faq-guest") === "1");
+
+  useEffect(() => {  // the staff screen has no link: it opens at /#staff
+    const onHash = () => window.location.hash === "#staff" && setTab("staff");
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
 
   useEffect(() => {
     api("/config").then(setConfig).catch(() => auth.set(null));
@@ -71,20 +77,19 @@ function Shell({ toggles }) {
       <button onClick={toggles.size_}>{t(toggles.size === "normal" ? "Larger text" : "Normal text")}</button>
     </div>
   );
-  const staffLink = <footer><button className="link" onClick={() => setTab("staff")}>{t("Staff sign-in")}</button></footer>;
 
-  // The login page comes first. Guests may skip it; staff use their own sign-in.
+  // The login page comes first. Guests may skip it. Staff use the same page, or open /#staff with the admin token.
   if (!account && !guest && tab !== "staff") {
     return (
       <main>
         <header>{prefs}</header>
         <LoginPage signIn={signIn} continueAsGuest={continueAsGuest} />
-        {staffLink}
       </main>
     );
   }
 
-  const tabs = [["chat", t("Chat")], ["grievance", t("Grievance")], ["account", account ? account.name : t("Sign in")]];
+  const tabs = [["chat", t("Chat")], ["grievance", t("Grievance")]];
+  if (["admin", "expert", "officer"].includes(account?.role) || tab === "staff") tabs.push(["staff", t("Staff")]);
   return (
     <main className={tab === "staff" ? "wide" : ""}>
       <header>
@@ -97,11 +102,9 @@ function Shell({ toggles }) {
           ))}
         </nav>
       </header>
-      <div hidden={tab !== "chat"}><Chat key={account?.token ?? "guest"} account={account} config={config} /></div>
+      <div hidden={tab !== "chat"}><Chat key={account?.token ?? "guest"} account={account} config={config} onAccount={() => (account ? signIn(null) : leaveGuest())} /></div>
       {tab === "grievance" && <Grievance account={account} categories={config.categories} />}
-      {tab === "account" && <Account account={account} signIn={signIn} />}
       {tab === "staff" && <Staff key={account?.token ?? "guest"} account={account} categories={config.categories} />}
-      {staffLink}
     </main>
   );
 }

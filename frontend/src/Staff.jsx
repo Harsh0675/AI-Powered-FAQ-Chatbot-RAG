@@ -28,7 +28,7 @@ export default function Staff({ account, categories }) {
   if (!role) {
     return (
       <form className="card" onSubmit={unlock}>
-        <p>Staff accounts sign in under "Sign in". The server owner can use the admin token here.</p>
+        <p>Staff accounts sign in on the login page. The server owner can use the admin token here.</p>
         <label>Admin token<input type="password" required value={token} onChange={(e) => setToken(e.target.value)} /></label>
         <button>Unlock</button>
         {error && <p role="alert">{error}</p>}

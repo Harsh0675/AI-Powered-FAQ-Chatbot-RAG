@@ -201,7 +201,7 @@ npm run dev
 
 Open http://localhost:5173. Or run `npm run build` once in `frontend` and open http://localhost:8000, where the API also serves the built page. This route was checked from a fresh clone of this repository.
 
-With `SEED_SAMPLES=true` the six sample documents are already published on first start. Otherwise go to **Staff sign-in**, enter your `ADMIN_TOKEN`, upload the files in `evaluation/documents/`, and publish them. Press Ctrl+C in the terminal to stop the server. Ask, for example: *"I typed my name wrong on the exam form, how do I fix it?"* or *"पैसे कट गए लेकिन रसीद नहीं मिली, क्या करें?"*
+With `SEED_SAMPLES=true` the six sample documents are already published on first start. Otherwise open `http://localhost:8000/#staff` (the staff screen has no link on the public pages), enter your `ADMIN_TOKEN`, upload the files in `evaluation/documents/`, and publish them. Press Ctrl+C in the terminal to stop the server. Ask, for example: *"I typed my name wrong on the exam form, how do I fix it?"* or *"पैसे कट गए लेकिन रसीद नहीं मिली, क्या करें?"*
 
 ## 8. Settings
 
