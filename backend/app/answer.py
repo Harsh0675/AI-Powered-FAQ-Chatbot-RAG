@@ -30,8 +30,29 @@ FOLLOW_UP = re.compile(r"^(and|also|what about|how about)\b|\b(it|its|that|this|
 
 
 def small_talk(question: str) -> str | None:
-    text = question.lower().strip(" !.?,")
-    return next((reply for pattern, reply in SMALL_TALK if re.fullmatch(pattern, text)), None)
+    """Answer greetings and thanks. "Hi, thanks" is two of them, so the last one decides the reply."""
+    parts = [p.strip(" !.?,") for p in re.split(r"[,.!?;]+|\band\b", question.lower()) if p.strip(" !.?,")]
+    replies = [next((reply for pattern, reply in SMALL_TALK if re.fullmatch(pattern, part)), None) for part in parts]
+    return replies[-1] if replies and all(replies) else None
+
+
+def rewrite_query(question: str, settings) -> str:
+    """Let the model turn a loosely worded question into search keywords (and into English for another language).
+
+    Words alone miss "typed my name wrong" when the document says "spelling mistake", so the keywords
+    it adds are searched too. Without a model, or if the call fails, there is nothing to add.
+    """
+    if not settings.llm_ready:
+        return ""
+    reply = llm.chat(settings, [
+        {"role": "system", "content": "Turn the user's question into 6 to 12 English search keywords for a help "
+                                      "centre about government service portals. Include likely synonyms and the "
+                                      "formal wording a document would use. Reply with the keywords only."},
+        {"role": "user", "content": question},
+    ], timeout=15)
+    if not reply or "NO_ANSWER" in reply:
+        return ""
+    return " ".join(reply.split())[:200]
 
 
 def search_query(question: str, history: list) -> str:

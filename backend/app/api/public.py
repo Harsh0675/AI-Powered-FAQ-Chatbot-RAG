@@ -5,7 +5,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from .. import embeddings
-from ..answer import NO_ANSWER, REFUSAL, SENSITIVE, generate, quoted_passages, search_query, small_talk
+from ..answer import NO_ANSWER, REFUSAL, SENSITIVE, generate, quoted_passages, rewrite_query, search_query, small_talk
 from ..auth import check_password, hash_password, make_token
 from ..deps import audit, current_user, get_db, limit, require_row
 from ..models import ChatSession, Chunk, Document, Escalation, Grievance, Message, User, now
@@ -105,6 +105,12 @@ def ask(body: Question, request: Request, user=Depends(current_user), db: Sessio
         vector = embeddings.embed(settings, [query]) if published else None
         found, confidence = retrieve(query, published, vector[0] if vector else None,
                                      threshold=settings.similarity_threshold)
+        if not found and published:  # loosely worded: let the model suggest the words a document would use
+            keywords = rewrite_query(query, settings)
+            if keywords:
+                query = keywords
+                found, confidence = retrieve(query, published, vector[0] if vector else None,
+                                             threshold=settings.similarity_threshold)
         text = None
         if found:
             text, by_model = generate(question, query, found, earlier, settings)

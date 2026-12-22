@@ -77,7 +77,7 @@ User: chat and track. Expert: answer escalations. Officer: manage grievances. Ad
 Upload creates a draft; staff review and publish it. A new version of the same title retires the old one. Only published documents are searched.
 
 **How do you test it?**
-30 automated tests run on every push (GitHub Actions), plus the repeatable evaluation script.
+34 automated tests run on every push (GitHub Actions), plus the repeatable evaluation script.
 
 **Why FastAPI and React?**
 FastAPI validates requests automatically and is quick to test; React gives a responsive chat screen. Both are widely used.

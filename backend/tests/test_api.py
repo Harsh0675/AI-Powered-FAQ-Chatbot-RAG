@@ -149,6 +149,27 @@ def test_model_reply_is_used(tmp_path, monkeypatch, model_text, answered):
     assert bool(reply["sources"]) is answered
 
 
+def test_model_keywords_find_a_loosely_worded_question(tmp_path, monkeypatch):
+    client = make_client(tmp_path, llm_api_key="fake", llm_model="fake-model")
+    set_status(client, upload(client).json()["id"], "publish")
+    calls = []
+
+    def fake(url, json, **kwargs):  # the first call writes keywords, the next writes the answer
+        calls.append(json["messages"][0]["role"])
+        return FakeReply("domicile certificate fee" if len(calls) == 1 else "The fee is 40 rupees.")
+
+    monkeypatch.setattr("app.llm.httpx.post", fake)
+    reply = ask(client, session_id(client), "how much money do I pay for the residence paper")
+    assert reply["answered"] and "40" in reply["answer"]
+
+
+@pytest.mark.parametrize("text", ["Hi, thanks", "hello and thank you", "Thanks!"])
+def test_greetings_in_a_row_are_small_talk(text):
+    from app.answer import small_talk
+    assert small_talk(text)
+    assert small_talk("hello, what is the domicile fee") is None
+
+
 def register(client, email="asha@example.com"):
     body = {"name": "Asha", "email": email, "password": "test-password-1"}
     token = client.post("/api/auth/register", json=body).json()["token"]
