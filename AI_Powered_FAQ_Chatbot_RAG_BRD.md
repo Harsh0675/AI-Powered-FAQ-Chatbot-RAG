@@ -34,12 +34,15 @@ If the documents do not contain the answer, the bot says so and offers to send t
 
 ## 4. Who uses it
 
-| Role | What they can do |
+These are the five roles that exist in the app. The role decides which screens a person can open.
+
+| Role in the app | What they can do |
 |---|---|
-| Citizen (guest or registered) | Ask questions, give feedback, ask an expert, register and track a grievance. Registered users also keep their chat history. |
-| Expert | Answer the questions that the chatbot passed on. |
-| Support officer | Review and update grievances. |
-| Administrator | Upload and publish documents, manage users, see reports and the audit log. |
+| Guest | Ask questions, give feedback, ask an expert, register a grievance. Chats are not saved. |
+| User (registered) | Everything a guest can do, plus saved chat history and a list of their own grievances. |
+| Expert | Sees the questions the chatbot passed on and writes the reply. |
+| Officer | Sees grievances and updates their status. |
+| Admin | Uploads and publishes documents, manages users, sees analytics and the audit log. |
 
 ## 5. What it does
 
@@ -139,12 +142,5 @@ The main gap is reworded and Hindi questions. Keyword-only search got 47% overal
 | 3 | Escalation, grievances, feedback, sign-in and roles |
 | 4 | Analytics, testing, improving search quality |
 | 5 | Deployment, documentation and the presentation |
-
-## 14. Sign-off
-
-| Name | Role | Decision | Date |
-|---|---|---|---|
-|  | Project Mentor | Approve / Changes requested |  |
-| Harsh Nagar | Project Lead | Accepted |  |
 
 More detail: the original full requirements list is in docs/BRD_detailed_reference.md.
