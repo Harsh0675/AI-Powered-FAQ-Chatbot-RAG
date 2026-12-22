@@ -156,7 +156,7 @@ def test_model_keywords_find_a_loosely_worded_question(tmp_path, monkeypatch):
 
     def fake(url, json, **kwargs):  # the first call writes keywords, the next writes the answer
         calls.append(json["messages"][0]["role"])
-        return FakeReply("domicile certificate fee" if len(calls) == 1 else "The fee is 40 rupees.")
+        return FakeReply("domicile certificate fee charges payment amount cost" if len(calls) == 1 else "The fee is 40 rupees.")
 
     monkeypatch.setattr("app.llm.httpx.post", fake)
     reply = ask(client, session_id(client), "how much money do I pay for the residence paper")

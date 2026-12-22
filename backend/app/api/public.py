@@ -109,8 +109,10 @@ def ask(body: Question, request: Request, user=Depends(current_user), db: Sessio
             keywords = rewrite_query(query, settings)
             if keywords:
                 query = keywords
+                # The keywords include synonyms a document may not use, so far fewer have to match.
+                # The model still reads the passage and says NO_ANSWER if it does not cover the question.
                 found, confidence = retrieve(query, published, vector[0] if vector else None,
-                                             threshold=settings.similarity_threshold)
+                                             threshold=settings.similarity_threshold, min_coverage=0.25)
         text = None
         if found:
             text, by_model = generate(question, query, found, earlier, settings)

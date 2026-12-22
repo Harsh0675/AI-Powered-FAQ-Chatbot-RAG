@@ -50,14 +50,14 @@ def cosine(a: list, b: list) -> float:
 
 
 def retrieve(query: str, chunks: list, query_vector: list | None, top_k: int = 4,
-             threshold: float = 0.55) -> tuple[list, str | None]:
+             threshold: float = 0.55, min_coverage: float = 0.6) -> tuple[list, str | None]:
     """Return (passages, confidence).
 
     Each search ranks the passages on its own, and Reciprocal Rank Fusion adds 1 / (60 + position)
     from each list, so a passage both searches like rises to the top. Confidence is "high" when
     both found the best passage and "medium" when only one did.
     """
-    by_words = rank(query, chunks, top_k=top_k * 2)
+    by_words = rank(query, chunks, top_k=top_k * 2, min_coverage=min_coverage)
     by_meaning = []
     if query_vector:
         close = sorted(((cosine(query_vector, c.embedding), c) for c in chunks
