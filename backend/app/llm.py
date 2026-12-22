@@ -20,7 +20,7 @@ def chat(settings, messages: list, timeout: int = 30) -> str | None:
         data = _post(settings, "/chat/completions", {"model": settings.llm_model, "messages": messages}, timeout)
         return data["choices"][0]["message"]["content"].strip()
     except httpx.HTTPStatusError as error:  # say what the provider said, e.g. 401 wrong key, 404 wrong model name
-        log.warning("Model call failed: HTTP %s %s", error.response.status_code, error.response.text[:300])
+        log.warning("Model call failed: HTTP %s %s", error.response.status_code, " ".join(error.response.text.split())[:300])
         return None
     except (httpx.HTTPError, KeyError, IndexError, ValueError, AttributeError) as error:
         log.warning("Model call failed (%s)", type(error).__name__)
