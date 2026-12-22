@@ -51,7 +51,7 @@ A chatbot that answers citizens' questions about MPOnline services **only from a
 12. [Project structure](#12-project-structure)
 13. [Limitations and future work](#13-limitations-and-future-work)
 
-Also in this repository: the [Business Requirements Document](AI_Powered_FAQ_Chatbot_RAG_BRD.md) ([Word version](AI_Powered_FAQ_Chatbot_RAG_BRD.docx)), the [evaluation results](evaluation/RESULTS.md), [BRD requirement-by-requirement check](docs/BRD_TRACEABILITY.md), [viva questions with answers](docs/VIVA_QA.md) and the [viva presentation](docs/AI_FAQ_Chatbot_Viva.pptx).
+Also in this repository: the [Business Requirements Document](AI_Powered_FAQ_Chatbot_RAG_BRD.md) ([Word version](AI_Powered_FAQ_Chatbot_RAG_BRD.docx); the [full detailed requirements](docs/BRD_detailed_reference.md) are kept too), the [evaluation results](evaluation/RESULTS.md), [BRD requirement-by-requirement check](docs/BRD_TRACEABILITY.md), [viva questions with answers](docs/VIVA_QA.md) and the [viva presentation](docs/AI_FAQ_Chatbot_Viva.pptx).
 
 ---
 

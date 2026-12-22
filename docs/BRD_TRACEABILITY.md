@@ -1,6 +1,6 @@
 # BRD traceability: what was built against the requirements
 
-This table checks every requirement group in the [Business Requirements Document](../AI_Powered_FAQ_Chatbot_RAG_BRD.md) against the code. It was written by reading the code and running the tests, not from memory. **Met** means it works and is covered by a test or was checked by hand. **Partly** means a smaller version exists. **Not built** means the requirement is not in the project.
+This table checks every requirement group in the [Business Requirements Document](BRD_detailed_reference.md) against the code. It was written by reading the code and running the tests, not from memory. **Met** means it works and is covered by a test or was checked by hand. **Partly** means a smaller version exists. **Not built** means the requirement is not in the project.
 
 ## Functional requirements
 
