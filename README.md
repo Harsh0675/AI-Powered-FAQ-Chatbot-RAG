@@ -11,7 +11,7 @@ A chatbot that answers citizens' questions about MPOnline services **only from a
 
 **Live demo:** https://mponline-faq-chatbot.onrender.com (free hosting: the first page load after a quiet period can take about a minute, and it uses keyword search only; run it locally for meaning and Hindi search).
 
-![The chat answering a reworded English question and a Hindi question from English documents](docs/chat-screenshot.jpg)
+![The chat widget answering a Hindi question from English documents, with the source and helpful buttons](docs/chat-screenshot.jpg)
 
 ## At a glance
 
@@ -64,7 +64,7 @@ A plain chatbot built on a language model can sound confident while inventing a 
 ## 2. Features
 
 **For citizens**
-- Chat with source-cited answers, suggested questions, follow-up questions ("what is *its* fee?"), and feedback (helpful or not, with an optional comment).
+- A chat-widget screen (purple header, assistant avatar, quick-reply buttons) with source-cited answers, suggested questions, follow-up questions ("what is *its* fee?"), and feedback (helpful or not, with an optional comment).
 - English and Hindi: ask in either language; the interface also switches to Hindi, with dark mode and larger text.
 - A **Strong match / Possible match** badge on each answer. A broad topic such as "certificates" quotes every matching document, each with its own source.
 - *Ask an Expert* and *Grievance* forms, each giving a reference number that can be tracked.

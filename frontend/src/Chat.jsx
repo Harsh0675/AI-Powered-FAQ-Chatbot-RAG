@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "./api.js";
 import { StatusCheck } from "./Grievance.jsx";
-import { Reference, useT } from "./ui.jsx";
+import { Avatar, Reference, useT } from "./ui.jsx";
 
 const TILES = ["Certificates", "Examinations", "Admissions", "Payments", "Kiosk"];
 
 export default function Chat({ account, config }) {
   const t = useT();
   const session = useRef(null);
-  const end = useRef(null);
+  const body = useRef(null);
   const [messages, setMessages] = useState([]);
   const [question, setQuestion] = useState("");
   const [pending, setPending] = useState("");
@@ -41,7 +41,7 @@ export default function Chat({ account, config }) {
   }, []);
 
   useEffect(() => {
-    if (messages.length || pending) end.current?.scrollIntoView({ block: "end" });
+    if (messages.length || pending) body.current?.scrollTo({ top: body.current.scrollHeight });
   }, [messages.length, pending]);
 
   async function send(text) {
@@ -97,90 +97,112 @@ export default function Chat({ account, config }) {
   }
 
   const empty = messages.length === 0 && !pending;
+  const quick = [
+    ...TILES.map((name) => ({ label: t(name), text: `Tell me about ${name.toLowerCase()}` })),
+    ...config.suggestions.map((text) => ({ label: text, text })),
+  ];
   return (
     <section className="chat">
-      {empty ? (
-        <div className="welcome">
-          <h2>{t("Hello")}{account && `, ${account.name}`} 👋</h2>
-          <p>{t("Ask about a service in your own words, or start with a topic.")}</p>
-          <div className="tiles">
-            {TILES.map((name) => (
-              <button key={name} onClick={() => send(`Tell me about ${name.toLowerCase()}`)}>{t(name)}</button>
-            ))}
+      <div className="widget">
+        <div className="widget-head">
+          <Avatar size={52} ring />
+          <div className="who">
+            <strong>{t("MPOnline Assistant")}</strong>
+            <span className="online"><i aria-hidden="true" />{t("Online now")}</span>
           </div>
-          {config.suggestions.length > 0 && (
-            <div className="row">
-              {config.suggestions.map((text) => <button key={text} className="chip" onClick={() => send(text)}>{text}</button>)}
-            </div>
-          )}
+          <button className="menu" onClick={newChat} aria-label={t("New chat")} title={t("New chat")}>•••</button>
         </div>
-      ) : (
-        <div className="row end"><button onClick={newChat}>{t("New chat")}</button></div>
-      )}
 
-      <div aria-live="polite" className="thread">
-        {messages.map((m) => (
-          <div key={m.id} className="exchange">
-            <p className="bubble mine">{m.question}</p>
-            <div className="bubble theirs">
-              <p>{m.answer}</p>
-              {m.confidence && (
-                <p className={`confidence ${m.confidence}`} title={t(m.confidence === "high"
-                  ? "The words and the meaning of your question both match this document."
-                  : "Only the words or only the meaning matched. Please check the source.")}>
-                  {t(m.confidence === "high" ? "Strong match" : "Possible match")}
-                </p>
-              )}
-              {m.sources.length > 0 && (
-                <div className="sources">
-                  {m.sources.map((s, i) => (
-                    <details key={i}>
-                      <summary>{s.title}{s.page ? ` · ${t("page")} ${s.page}` : ""}</summary>
-                      <p>{s.excerpt}</p>
-                    </details>
-                  ))}
+        <div className="widget-body" ref={body}>
+          <div aria-live="polite" className="thread">
+            {empty && (
+              <BotRow>
+                <p className="bubble theirs">{t("Hello")}{account && `, ${account.name}`} 👋 {t("Ask about a service in your own words, or start with a topic.")}</p>
+                <div className="quick">
+                  {quick.map((q) => <button key={q.text} className="chip" onClick={() => send(q.text)}>{q.label}</button>)}
                 </div>
-              )}
-              {m.kind !== "chat" && (
-                <div className="row actions">
-                  <button aria-pressed={m.helpful === true} onClick={() => rate(m.id, true)}>👍 {t("Helpful")}</button>
-                  <button aria-pressed={m.helpful === false} onClick={() => rate(m.id, false)}>👎 {t("Not helpful")}</button>
-                  {(!m.answered || m.helpful === false) && (
-                    <button onClick={() => setExpert({ question: m.question })}>{t("Ask an Expert")}</button>
-                  )}
-                </div>
-              )}
-              {commenting === m.id && (
-                <form className="row comment" onSubmit={(e) => { e.preventDefault(); sendComment(m); }}>
-                  <input aria-label={t("Add a comment (optional)")} placeholder={t("Add a comment (optional)")}
-                    maxLength={1000} value={comment} onChange={(e) => setComment(e.target.value)} />
-                  <button>{comment.trim() ? t("Send comment") : t("Skip")}</button>
-                </form>
-              )}
-              {m.commented && commenting !== m.id && <p className="note">{t("Thank you for your comment.")}</p>}
-            </div>
+              </BotRow>
+            )}
+            {messages.map((m) => (
+              <div key={m.id} className="exchange">
+                <p className="bubble mine">{m.question}</p>
+                <BotRow>
+                  <div className="bubble theirs">
+                    <p>{m.answer}</p>
+                    {m.confidence && (
+                      <p className={`confidence ${m.confidence}`} title={t(m.confidence === "high"
+                        ? "The words and the meaning of your question both match this document."
+                        : "Only the words or only the meaning matched. Please check the source.")}>
+                        {t(m.confidence === "high" ? "Strong match" : "Possible match")}
+                      </p>
+                    )}
+                    {m.sources.length > 0 && (
+                      <div className="sources">
+                        {m.sources.map((s, i) => (
+                          <details key={i}>
+                            <summary>{s.title}{s.page ? ` · ${t("page")} ${s.page}` : ""}</summary>
+                            <p>{s.excerpt}</p>
+                          </details>
+                        ))}
+                      </div>
+                    )}
+                    {m.kind !== "chat" && (
+                      <div className="row actions">
+                        <button aria-pressed={m.helpful === true} onClick={() => rate(m.id, true)}>👍 {t("Helpful")}</button>
+                        <button aria-pressed={m.helpful === false} onClick={() => rate(m.id, false)}>👎 {t("Not helpful")}</button>
+                        {(!m.answered || m.helpful === false) && (
+                          <button onClick={() => setExpert({ question: m.question })}>{t("Ask an Expert")}</button>
+                        )}
+                      </div>
+                    )}
+                    {commenting === m.id && (
+                      <form className="row comment" onSubmit={(e) => { e.preventDefault(); sendComment(m); }}>
+                        <input aria-label={t("Add a comment (optional)")} placeholder={t("Add a comment (optional)")}
+                          maxLength={1000} value={comment} onChange={(e) => setComment(e.target.value)} />
+                        <button>{comment.trim() ? t("Send comment") : t("Skip")}</button>
+                      </form>
+                    )}
+                    {m.commented && commenting !== m.id && <p className="note">{t("Thank you for your comment.")}</p>}
+                  </div>
+                </BotRow>
+              </div>
+            ))}
+            {pending && (
+              <div className="exchange">
+                <p className="bubble mine">{pending}</p>
+                <BotRow>
+                  <p className="bubble theirs typing" role="status" aria-label={t("Looking for an answer")}><i /><i /><i /></p>
+                </BotRow>
+              </div>
+            )}
           </div>
-        ))}
-        {pending && (
-          <div className="exchange">
-            <p className="bubble mine">{pending}</p>
-            <p className="bubble theirs typing" role="status" aria-label={t("Looking for an answer")}><i /><i /><i /></p>
+        </div>
+
+        <form className="composer" onSubmit={(e) => { e.preventDefault(); send(question); }}>
+          {error && <p role="alert">{error}</p>}
+          <div className="row">
+            <input aria-label={t("Your question")} placeholder={t("Type your question")} maxLength={1000}
+              value={question} onChange={(e) => setQuestion(e.target.value)} />
+            <button className="send" disabled={!!pending}>{t("Send")}</button>
           </div>
-        )}
+        </form>
       </div>
 
       <StatusCheck />
-      <div ref={end} className="anchor" />
-      <form className="composer" onSubmit={(e) => { e.preventDefault(); send(question); }}>
-        {error && <p role="alert">{error}</p>}
-        <div className="row">
-          <input aria-label={t("Your question")} placeholder={t("Type your question")} maxLength={1000}
-            value={question} onChange={(e) => setQuestion(e.target.value)} />
-          <button className="primary" disabled={!!pending}>{t("Send")}</button>
-        </div>
-      </form>
       {expert && <ExpertDialog initial={expert.question} ensureSession={ensureSession} close={() => setExpert(null)} />}
     </section>
+  );
+}
+
+// One reply from the assistant: its name, avatar and the message(s) beside it.
+function BotRow({ children }) {
+  const t = useT();
+  return (
+    <div className="bot-row">
+      <p className="bot-name">{t("MPOnline Assistant")}</p>
+      <Avatar size={36} />
+      <div className="bot-col">{children}</div>
+    </div>
   );
 }
 

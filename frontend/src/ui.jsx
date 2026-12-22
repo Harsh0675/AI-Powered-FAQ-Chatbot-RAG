@@ -15,6 +15,7 @@ const HINDI = {
   "Only the words or only the meaning matched. Please check the source.": "केवल शब्द या केवल अर्थ मेल खाया। कृपया स्रोत जाँच लें।",
   "Add a comment (optional)": "टिप्पणी जोड़ें (वैकल्पिक)", "Send comment": "टिप्पणी भेजें", "Skip": "छोड़ें",
   "Thank you for your comment.": "आपकी टिप्पणी के लिए धन्यवाद।",
+  "MPOnline Assistant": "MPOnline सहायक", "Online now": "अभी ऑनलाइन",
   "Looking for an answer": "उत्तर खोजा जा रहा है",
   "Question": "प्रश्न", "Name (optional)": "नाम (वैकल्पिक)", "Contact (optional)": "संपर्क (वैकल्पिक)",
   "Send to expert": "विशेषज्ञ को भेजें", "Cancel": "रद्द करें", "Done": "हो गया",
@@ -75,5 +76,21 @@ export function Timeline({ status }) {
         <li key={step} className={i <= now ? "reached" : ""} aria-current={i === now ? "step" : undefined}>{t(step)}</li>
       ))}
     </ol>
+  );
+}
+
+// A small friendly robot, drawn here so there is no image file to load.
+export function Avatar({ size = 40, ring = false }) {
+  return (
+    <svg className={ring ? "avatar ring" : "avatar"} width={size} height={size} viewBox="0 0 48 48" role="img" aria-label="">
+      <circle cx="24" cy="24" r="24" fill="#ece0f6" />
+      <line x1="24" y1="8" x2="24" y2="13" stroke="#4b2a82" strokeWidth="2.4" strokeLinecap="round" />
+      <circle cx="24" cy="7.5" r="2.4" fill="#4b2a82" />
+      <rect x="9" y="13" width="30" height="21" rx="9" fill="#4b2a82" />
+      <rect x="13.5" y="19" width="21" height="9" rx="4.5" fill="#fff" />
+      <circle cx="19.5" cy="23.5" r="2.4" fill="#4b2a82" />
+      <circle cx="28.5" cy="23.5" r="2.4" fill="#4b2a82" />
+      <path d="M15 40c2-3 5-4 9-4s7 1 9 4" fill="#4b2a82" />
+    </svg>
   );
 }
