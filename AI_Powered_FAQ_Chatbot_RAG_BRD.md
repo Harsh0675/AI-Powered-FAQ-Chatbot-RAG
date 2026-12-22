@@ -7,7 +7,7 @@
 | Document ID | MPON-RAG-BRD-001 |
 | Version | 1.0 |
 | Prepared For | MPOnline Internship Program |
-| Prepared By | Intern Project Team |
+| Prepared By | Harsh Nagar |
 | Status | Final for Review |
 | Target Duration | 5 weeks |
 
@@ -83,7 +83,7 @@ The system will support document ingestion, OCR for scanned documents, conversat
 | MPOnline administrators | Upload, review, publish, and retire documents |
 | Content/subject-matter experts | Validate answers and resolve escalations |
 | Support officers | Review grievances and feedback |
-| Intern project team | Build, document, test, and present the solution |
+| Harsh Nagar (project developer) | Build, document, test, and present the solution |
 | Mentor / evaluator | Review progress, quality, and technical demonstration |
 
 ## 6. User Roles
@@ -312,6 +312,23 @@ The following REST endpoints are representative and not a final implementation c
 11. Prevent prompt injection in retrieved documents from altering system instructions.
 12. Use environment variables for API keys, database credentials, and configuration.
 
+### 14.1 Technology Stack (As Implemented)
+
+The table lists the technologies used in the implemented system. They satisfy the requirements above.
+
+| Layer | Technology | Used for |
+|---|---|---|
+| Backend API | Python 3.13, FastAPI, Uvicorn | REST endpoints for chat, documents, escalation, grievances, analytics |
+| Database | PostgreSQL (SQLite for local runs), SQLAlchemy ORM | Users, documents, chunks, feedback, escalations, grievances, audit log |
+| Frontend | React 19, Vite, plain CSS | Chat widget, login page, grievance screens, staff screens, Hindi and dark mode |
+| Retrieval | BM25 keyword ranking plus embedding cosine similarity, merged by Reciprocal Rank Fusion | Hybrid search over document chunks with a relevance threshold |
+| Embeddings | fastembed multilingual MiniLM (local, optional) or an OpenAI-compatible embeddings API | Meaning-based search, including Hindi questions over English documents |
+| Language model | Google Gemini through an OpenAI-compatible API (any compatible model can be used) | Writes answers from retrieved passages only; reads scanned pages (OCR); rewrites vague questions into search keywords |
+| Document ingestion | pypdf, python-docx, Pillow | PDF, DOCX, TXT and scanned image uploads, chunking with overlap and page metadata |
+| Security | PyJWT tokens, scrypt password hashing, role-based access, rate limiting | Citizen, expert, officer and admin roles; sign-in; abuse protection |
+| Testing and CI | pytest (34 tests), GitHub Actions | Automated tests and frontend build on every push |
+| Hosting | Render web service and managed PostgreSQL, render.yaml blueprint, GitHub | Live deployment at mponline-faq-chatbot.onrender.com with automatic deploys from main |
+
 ## 15. Security and Privacy Requirements
 
 - Passwords shall not be stored as plain text.
@@ -446,4 +463,4 @@ A requirement is considered complete only if:
 | Name | Role | Decision | Date |
 |---|---|---|---|
 | | Project Mentor | Approve / Changes Requested | |
-| | Intern / Project Lead | Accepted | |
+| Harsh Nagar | Project Lead | Accepted | |
