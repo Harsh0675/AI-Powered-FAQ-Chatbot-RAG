@@ -1,139 +1,144 @@
 # Business Requirements Document
 
-## FAQ Chatbot for MPOnline Services
+## AI-Powered FAQ Chatbot (RAG) for MPOnline Services
 
-| Item | Detail |
+| Document Control | Detail |
 |---|---|
-| Project | AI-powered FAQ chatbot (RAG) for MPOnline services |
+| Document ID | MPON-RAG-BRD-001 |
+| Project | AI-powered FAQ chatbot using Retrieval-Augmented Generation (RAG) |
 | Prepared by | Harsh Nagar |
 | Prepared for | MPOnline Internship Program |
-| Version | 2.0 |
-| Live demo | https://mponline-faq-chatbot.onrender.com |
-| Code | https://github.com/Harsh0675/AI-Powered-FAQ-Chatbot-RAG |
+| Status | Final |
+| Date | December 2026 |
+| Live system | https://mponline-faq-chatbot.onrender.com |
+| Source code | https://github.com/Harsh0675/AI-Powered-FAQ-Chatbot-RAG |
 
-## 1. What this project is
+## 1. Purpose and Scope
 
-Citizens often ask the same questions about MPOnline services: which documents are needed for a certificate, what a fee is, what to do when a payment fails. The answers are written in rulebooks that are hard to search. This project is a chatbot that reads those rulebooks and answers in simple words, and it always shows which document the answer came from.
+Citizens repeatedly ask the same questions about MPOnline services: which documents a certificate requires, what a fee is, and what to do when a payment fails. The answers exist in rulebooks that are difficult to search. This project delivers a chatbot that retrieves the relevant passages from approved documents and answers in plain language, always identifying the source document.
 
-If the documents do not contain the answer, the bot says so and offers to send the question to an expert. It does not guess.
+When the approved documents do not contain an answer, the system declines to answer and offers to forward the question to an expert. It does not speculate.
 
-## 2. The problem it solves
+## 2. Problem Statement
 
-- Support staff answer the same questions again and again.
-- Citizens cannot easily find the right rule in a long document.
-- Answers from different people can be different, and nobody can check where they came from.
-- There is no simple way to know which questions are being asked and which are not answered.
+- Support staff answer the same questions repeatedly.
+- Citizens cannot easily locate the applicable rule within long documents.
+- Answers given by different people are inconsistent and cannot be traced to a source.
+- There is no simple way to see which questions are asked and which remain unanswered.
 
-## 3. Goals
+## 3. Business Objectives
 
-1. Answer questions from approved documents only, with the source shown.
-2. Say "I don't know" and escalate to an expert instead of making up an answer.
-3. Let staff upload and publish documents without any coding.
-4. Let citizens register a grievance and track it.
-5. Show staff simple reports: popular questions, unanswered questions, feedback.
+1. Answer questions from approved documents only, with the source displayed.
+2. Decline and escalate to an expert instead of producing an unsupported answer.
+3. Allow staff to upload and publish documents without programming.
+4. Allow citizens to register a grievance and track its progress.
+5. Provide staff with reports on popular questions, unanswered questions and feedback.
 
-## 4. Who uses it
+## 4. Users and Roles
 
-These are the five roles that exist in the app. The role decides which screens a person can open.
+The system defines five roles. The role determines which screens a person may open.
 
-| Role in the app | What they can do |
+| Role | Permitted actions |
 |---|---|
-| Guest | Ask questions, give feedback, ask an expert, register a grievance. Chats are not linked to an account, so there is no saved history. |
-| User (registered) | Everything a guest can do, plus saved chat history and a list of their own grievances. |
-| Expert | Sees the questions the chatbot passed on and writes the reply. |
-| Officer | Sees grievances and updates their status. |
-| Admin | Uploads and publishes documents, manages users, sees analytics and the audit log. |
+| Guest | Ask questions, give feedback, ask an expert and register a grievance. Chats are not linked to an account, so no history is saved. |
+| User (registered) | All guest actions, plus saved chat history and a list of the user's own grievances. |
+| Expert | Views the questions escalated by the chatbot and writes the reply. |
+| Officer | Views grievances and updates their status. |
+| Admin | Uploads and publishes documents, manages users, and views analytics and the audit log. |
 
-## 5. What it does
+## 5. Functional Requirements
 
-### For citizens
+### 5.1 Citizen functions
 
-- Chat window that works on phone and computer, in English and Hindi, with dark mode and larger text.
-- Answers with the document name (and the page for PDFs), and a "Strong match" or "Possible match" label.
-- Thumbs up or down on every answer, with an optional comment.
-- "Ask an Expert" when the answer is missing or not helpful.
-- Grievance form with a ticket number and a progress tracker.
+- The system shall provide a chat interface for phone and computer in English and Hindi, with dark mode and larger text.
+- The system shall display the source document (and the page, for PDFs) and a "Strong match" or "Possible match" label with each answer.
+- The system shall allow a helpful or not-helpful rating on every answer, with an optional comment.
+- The system shall offer "Ask an Expert" when an answer is missing or not helpful.
+- The system shall provide a grievance form that issues a ticket number and shows a progress tracker.
+- The system shall open with a login page offering sign in, account creation or continuing as a guest.
 
-### For staff
+### 5.2 Staff functions
 
-- Upload PDF, Word, text or scanned files; preview, then publish or retire them. Old versions are kept.
-- Queue of expert requests and grievances, with status updates.
-- Analytics by week and by category, which can be downloaded as CSV (no personal text).
-- Audit log of who changed what.
+- The system shall accept PDF, Word, text and scanned files, allow preview, and allow publishing or retiring of documents. Earlier editions are retained.
+- The system shall provide queues for expert requests and grievances, with status updates.
+- The system shall provide analytics by week and by category, exportable as CSV without personal text.
+- The system shall maintain an audit log of changes made by staff.
 
-## 6. What it does not do
+## 6. Exclusions
 
-- It does not give legal advice or decide if someone is eligible.
-- It does not take payments or verify official documents.
-- It does not close a grievance without a person reviewing it.
-- No phone or SMS support and no mobile app (the website works on mobile).
+- The system does not provide legal advice or determine eligibility.
+- The system does not process payments or verify official documents.
+- The system does not close a grievance without review by a person.
+- Phone, SMS and a native mobile application are not provided. The website is usable on mobile devices.
 
-## 7. How it works (RAG in five steps)
+## 7. Solution Overview
 
-1. Staff upload a document. The system splits it into small passages and keeps the page number.
+The system answers questions using Retrieval-Augmented Generation in five steps:
+
+1. Staff upload a document. The system divides it into passages and records the page number.
 2. A citizen asks a question.
-3. The system searches the passages two ways: by exact words (BM25) and by meaning (embeddings), and merges the two lists.
-4. The best passages are sent to the language model, which writes a short answer using only those passages.
-5. The answer is shown with its sources. If nothing relevant is found, the bot says it cannot answer.
+3. The system searches the passages by exact words (BM25) and by meaning (embeddings), then merges the two ranked lists.
+4. The best passages are sent to the language model, which writes a concise answer using only those passages.
+5. The answer is displayed with its sources. If no relevant passage is found, the system states that it cannot answer.
 
-Why two searches: keyword search is precise but misses reworded questions; meaning search handles rewording and Hindi but can match the wrong thing. Using both gave better results than either one (see section 9).
+Keyword search is precise but misses reworded questions. Meaning search handles rewording and Hindi but can match incorrectly. Combining both produced better results than either alone (Section 9).
 
-## 8. Technology used
+## 8. Technology
 
-| Part | Technology | Why |
+| Component | Technology | Rationale |
 |---|---|---|
-| Backend | Python 3.13, FastAPI | Fast to build, clear API, automatic validation |
-| Database | PostgreSQL (SQLite for local), SQLAlchemy | Stores users, documents, chats, grievances |
-| Frontend | React 19, Vite | Chat widget, login page, staff screens |
-| Search | BM25 + embeddings, merged by Reciprocal Rank Fusion | Finds the right passage even when the wording differs |
-| Embeddings | Local multilingual MiniLM model (optional; not on the free live site) | Meaning search, including Hindi, without a paid service |
-| Language model | Google Gemini via an OpenAI-compatible API | Writes the answer from the passages; can be swapped for another model |
-| Documents | pypdf, python-docx, a vision model for scans | Read PDF, Word, text and scanned pages |
-| Security | JWT sign-in, scrypt password hashing, roles, rate limit | Only the right people reach staff screens |
-| Testing | pytest (34 tests), GitHub Actions | Tests run on every push |
-| Hosting | Render (web service + PostgreSQL) | Live site, deploys automatically from GitHub |
+| Backend | Python 3.13, FastAPI | Rapid development, clear API, automatic validation |
+| Database | PostgreSQL (SQLite for local use), SQLAlchemy | Stores users, documents, chats and grievances |
+| Frontend | React 19, Vite | Chat widget, login page and staff screens |
+| Search | BM25 and embeddings, merged by Reciprocal Rank Fusion | Retrieves the right passage when the wording differs |
+| Embeddings | Local multilingual MiniLM model (optional; not used on the free live deployment) | Meaning search, including Hindi, without a paid service |
+| Language model | Google Gemini through an OpenAI-compatible API | Writes the answer from the passages; replaceable by another model |
+| Documents | pypdf, python-docx, a vision model for scans | Reads PDF, Word, text and scanned pages |
+| Security | JWT sign-in, scrypt password hashing, roles, rate limiting | Restricts staff screens to authorised users |
+| Testing | pytest (34 tests), GitHub Actions | Automated tests on every code change |
+| Hosting | Render (web service and PostgreSQL) | Public deployment, updated automatically from GitHub |
 
-## 9. Targets and results
+## 9. Targets and Results
 
-I tested with six invented sample documents and 19 questions that were not used while building (reworded, Hindi and out-of-scope questions included). The scores were measured without the language model.
+Testing used six invented sample documents and 19 questions that were not used during development, including reworded, Hindi and out-of-scope questions. Scores were measured without the language model.
 
 | Measure | Target | Result | Status |
 |---|---|---|---|
 | Right document found | 85% or more | 85% (11 of 13) | Met |
-| Questions handled correctly overall | 90% or more | 79% (15 of 19) | Not yet |
+| Questions handled correctly overall | 90% or more | 79% (15 of 19) | Not met |
 | Out-of-scope questions refused | All | 6 of 6 | Met |
 | Every answer shows its source | 100% | Yes | Met |
-| Automated tests | Pass | 34 of 34 | Met |
-| Live demo available | Yes | Deployed on Render | Met |
+| Automated tests | All pass | 34 of 34 | Met |
+| Live system available | Yes | Deployed on Render | Met |
 
-The main gap is reworded and Hindi questions. Keyword-only search got 47% overall; adding meaning search raised it to 79%. A line-by-line check against the original long BRD is in docs/BRD_TRACEABILITY.md.
+The main gap is reworded and Hindi questions. Keyword-only search handled 47% of questions correctly; adding meaning search raised this to 79%. A requirement-by-requirement check against the detailed requirements is in docs/BRD_TRACEABILITY.md.
 
-## 10. Data kept
+## 10. Data Stored
 
 - Users (name, email, role, hashed password), documents and their passages.
 - Chat messages with the sources used, and feedback.
 - Expert requests, grievances and their status history.
 - An audit log of staff actions.
 
-## 11. Security and privacy
+## 11. Security and Privacy
 
 - Passwords are never stored in plain text.
-- Staff screens need a staff role or the admin token.
-- Chats that contain passwords, OTPs or card details are refused and not stored.
+- Staff screens require a staff role or the administrator token.
+- Chats containing passwords, one-time passwords or card details are refused and not stored.
 - Text inside uploaded documents is treated as data, not as instructions to the model.
-- Secrets such as API keys live in environment variables, not in the code.
+- Secrets such as API keys are held in environment variables, not in the source code.
 - Reports and exports contain no personal text.
 
-## 12. Main risks
+## 12. Risks and Mitigation
 
-| Risk | What I did about it |
+| Risk | Mitigation |
 |---|---|
-| The bot gives a wrong answer | Answers only from retrieved passages; refuses when unsure; shows the source; expert escalation |
-| Documents become outdated | Publish and retire workflow, versions kept |
-| Someone hides instructions inside a document | Passages are marked as reference data in the prompt |
-| Free hosting limits | The live site uses keyword search plus the language model; the first load after a quiet period is slow |
+| The chatbot gives a wrong answer | Answers only from retrieved passages, declines when unsure, shows the source, and offers expert escalation |
+| Documents become outdated | Publish and retire workflow, with earlier editions retained |
+| Instructions hidden inside a document | Passages are marked as reference data in the prompt |
+| Free hosting limits | The live system uses keyword search with the language model; the first load after a quiet period is slow |
 
-## 13. Five-week plan
+## 13. Project Plan
 
 | Week | Work |
 |---|---|
@@ -141,6 +146,10 @@ The main gap is reworded and Hindi questions. Keyword-only search got 47% overal
 | 2 | Chunking, search and the chat answer flow |
 | 3 | Escalation, grievances, feedback, sign-in and roles |
 | 4 | Analytics, testing, improving search quality |
-| 5 | Deployment, documentation and the presentation |
+| 5 | Deployment, documentation and presentation |
 
-More detail: the original full requirements list is in docs/BRD_detailed_reference.md.
+## 14. Supporting Documents
+
+- Detailed functional requirements: docs/BRD_detailed_reference.md
+- Requirement-by-requirement verification: docs/BRD_TRACEABILITY.md
+- Evaluation results: evaluation/RESULTS.md
