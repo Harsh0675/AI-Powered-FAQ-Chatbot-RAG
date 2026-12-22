@@ -38,7 +38,7 @@ These are the five roles that exist in the app. The role decides which screens a
 
 | Role in the app | What they can do |
 |---|---|
-| Guest | Ask questions, give feedback, ask an expert, register a grievance. Chats are not saved. |
+| Guest | Ask questions, give feedback, ask an expert, register a grievance. Chats are not linked to an account, so there is no saved history. |
 | User (registered) | Everything a guest can do, plus saved chat history and a list of their own grievances. |
 | Expert | Sees the questions the chatbot passed on and writes the reply. |
 | Officer | Sees grievances and updates their status. |
@@ -49,7 +49,7 @@ These are the five roles that exist in the app. The role decides which screens a
 ### For citizens
 
 - Chat window that works on phone and computer, in English and Hindi, with dark mode and larger text.
-- Answers with the document name and page, and a "Strong match" or "Possible match" label.
+- Answers with the document name (and the page for PDFs), and a "Strong match" or "Possible match" label.
 - Thumbs up or down on every answer, with an optional comment.
 - "Ask an Expert" when the answer is missing or not helpful.
 - Grievance form with a ticket number and a progress tracker.
@@ -88,7 +88,7 @@ Why two searches: keyword search is precise but misses reworded questions; meani
 | Search | BM25 + embeddings, merged by Reciprocal Rank Fusion | Finds the right passage even when the wording differs |
 | Embeddings | Local multilingual MiniLM model (optional; not on the free live site) | Meaning search, including Hindi, without a paid service |
 | Language model | Google Gemini via an OpenAI-compatible API | Writes the answer from the passages; can be swapped for another model |
-| Documents | pypdf, python-docx, Pillow | Read PDF, Word, text and scanned pages |
+| Documents | pypdf, python-docx, a vision model for scans | Read PDF, Word, text and scanned pages |
 | Security | JWT sign-in, scrypt password hashing, roles, rate limit | Only the right people reach staff screens |
 | Testing | pytest (34 tests), GitHub Actions | Tests run on every push |
 | Hosting | Render (web service + PostgreSQL) | Live site, deploys automatically from GitHub |
