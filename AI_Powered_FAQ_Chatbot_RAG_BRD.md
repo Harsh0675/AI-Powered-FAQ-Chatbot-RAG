@@ -7,7 +7,7 @@
 | Project | AI-powered FAQ chatbot (RAG) for MPOnline services |
 | Prepared by | Harsh Nagar |
 | Prepared for | MPOnline Internship Program |
-| Version | 2.0 (short version for the viva) |
+| Version | 2.0 |
 | Live demo | https://mponline-faq-chatbot.onrender.com |
 | Code | https://github.com/Harsh0675/AI-Powered-FAQ-Chatbot-RAG |
 
@@ -86,7 +86,7 @@ Why two searches: keyword search is precise but misses reworded questions; meani
 | Database | PostgreSQL (SQLite for local), SQLAlchemy | Stores users, documents, chats, grievances |
 | Frontend | React 19, Vite | Chat widget, login page, staff screens |
 | Search | BM25 + embeddings, merged by Reciprocal Rank Fusion | Finds the right passage even when the wording differs |
-| Embeddings | Local multilingual MiniLM model (optional) | Meaning search, including Hindi, without a paid service |
+| Embeddings | Local multilingual MiniLM model (optional; not on the free live site) | Meaning search, including Hindi, without a paid service |
 | Language model | Google Gemini via an OpenAI-compatible API | Writes the answer from the passages; can be swapped for another model |
 | Documents | pypdf, python-docx, Pillow | Read PDF, Word, text and scanned pages |
 | Security | JWT sign-in, scrypt password hashing, roles, rate limit | Only the right people reach staff screens |
@@ -95,7 +95,7 @@ Why two searches: keyword search is precise but misses reworded questions; meani
 
 ## 9. Targets and results
 
-I tested with six invented sample documents and 19 questions that were not used while building (reworded, Hindi and out-of-scope questions included).
+I tested with six invented sample documents and 19 questions that were not used while building (reworded, Hindi and out-of-scope questions included). The scores were measured without the language model.
 
 | Measure | Target | Result | Status |
 |---|---|---|---|
@@ -131,7 +131,7 @@ The main gap is reworded and Hindi questions. Keyword-only search got 47% overal
 | The bot gives a wrong answer | Answers only from retrieved passages; refuses when unsure; shows the source; expert escalation |
 | Documents become outdated | Publish and retire workflow, versions kept |
 | Someone hides instructions inside a document | Passages are marked as reference data in the prompt |
-| Free hosting limits | Keyword search works with no model; the language model is optional |
+| Free hosting limits | The live site uses keyword search plus the language model; the first load after a quiet period is slow |
 
 ## 13. Five-week plan
 

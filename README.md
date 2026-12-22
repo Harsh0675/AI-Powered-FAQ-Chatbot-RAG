@@ -9,7 +9,7 @@ A chatbot that answers citizens' questions about MPOnline services **only from a
 
 > Student project built for an MPOnline internship. It is not an official MPOnline service, and the sample documents contain invented details.
 
-**Live demo:** https://mponline-faq-chatbot.onrender.com (free hosting: the first page load after a quiet period can take about a minute, and it uses keyword search only; run it locally for meaning and Hindi search).
+**Live demo:** https://mponline-faq-chatbot.onrender.com (free hosting: the first page load after a quiet period can take about a minute).
 
 ![The chat widget answering a Hindi question from English documents, with the source and helpful buttons](docs/chat-screenshot.jpg)
 
@@ -19,7 +19,7 @@ A chatbot that answers citizens' questions about MPOnline services **only from a
 |---|---|
 | **Live demo** | https://mponline-faq-chatbot.onrender.com |
 | **What it does** | Answers only from approved documents, shows the source and a confidence badge, hands unanswered questions to an expert |
-| **How** | RAG: keyword search (BM25) + meaning search (embeddings), merged by Reciprocal Rank Fusion |
+| **How** | RAG: keyword search (BM25) + meaning search (embeddings), merged by Reciprocal Rank Fusion; a language model (Google Gemini) writes the answer from the passages |
 | **Languages** | English and Hindi (question and interface) |
 | **Measured** | 47% → 79% correct on 19 held-out questions; right document found 31% → 85% |
 | **Stack** | FastAPI, SQLAlchemy, React 19, Vite, SQLite or PostgreSQL |
@@ -31,8 +31,8 @@ A chatbot that answers citizens' questions about MPOnline services **only from a
 |---|---|
 | *What is the application fee for a domicile certificate?* | Quoted answer with its source (works on the live site) |
 | *Tell me about certificates* (or click the **Certificates** tile) | A broad topic quotes every matching document |
-| *I typed my name wrong on the exam form, how do I fix it?* | Reworded question found by meaning search (run locally) |
-| *पैसे कट गए लेकिन रसीद नहीं मिली, क्या करें?* | A Hindi question answered from English documents (run locally) |
+| *I typed my name wrong on the exam form, how do I fix it?* | A reworded question still finds the right document |
+| *पैसे कट गए लेकिन रसीद नहीं मिली, क्या करें?* | A Hindi question answered from English documents |
 | *How do I renew my passport?* | Not in the documents, so it says so and offers **Ask an Expert** |
 
 ## Contents
@@ -82,6 +82,7 @@ A plain chatbot built on a language model can sound confident while inventing a 
 | **Free local embeddings** | A small multilingual model runs on your computer, so meaning search works with no paid AI key. If it is not installed, the app falls back to keywords. | `backend/app/embeddings.py` |
 | **Reciprocal Rank Fusion** | Merges the two rankings fairly: a passage that both searches like rises to the top. | `search.retrieve` |
 | **Confidence badge** | "Strong match" when keywords and meaning agree, "Possible match" when only one does. | `search.retrieve`, `Chat.jsx` |
+| **Language model answers** | Google Gemini (any OpenAI-compatible API) writes a short answer from the retrieved passages only, and rewords a vague question into search keywords when the first search finds nothing. | `backend/app/llm.py`, `answer.py` |
 | **Smarter quoted answers** | Without an AI key, the bot quotes the best sentences. Rare words (like *fee*) now count more than words repeated in every sentence (like the topic). | `answer.extractive_answer` |
 | **Automatic indexing** | Documents uploaded before the model existed get their vectors when the server starts. | `ingest.index_missing` |
 | **Measured accuracy** | A repeatable evaluation compares keyword-only and hybrid search on held-out questions. | `evaluation/` |
@@ -97,7 +98,9 @@ flowchart TD
     F --> V[Meaning search<br>embedding + cosine similarity]
     K --> M[Reciprocal Rank Fusion<br>merge the two rankings]
     V --> M
-    M -- nothing relevant --> E[No answer: offer Ask an Expert]
+    M -- nothing relevant --> W[Model rewords the question<br>into keywords, search again]
+    W -- still nothing --> E[No answer: offer Ask an Expert]
+    W -- found --> A
     M -- passages found --> A{AI key set?}
     A -- no --> X[Quote the best sentences<br>with their source]
     A -- yes --> L[Model writes an answer<br>from those passages only]
@@ -121,7 +124,7 @@ flowchart LR
     U[Browser<br>React + Vite] -- REST / JSON --> A[FastAPI backend]
     A --> D[(SQLite or PostgreSQL<br>via SQLAlchemy)]
     A --> E[Local embedding model<br>fastembed, optional]
-    A -.optional.-> P[OpenAI-compatible AI API<br>answers, embeddings, scan reading]
+    A --> P[Google Gemini via an<br>OpenAI-compatible API<br>answers, keyword rewording, scan reading]
 ```
 
 The tables (from `backend/app/models.py`):
@@ -149,7 +152,8 @@ erDiagram
 | Backend | Python 3.13, FastAPI | Fast to build, automatic validation, easy tests |
 | Database | SQLAlchemy with SQLite (local) or PostgreSQL (hosted) | The same code runs in both |
 | Search | Own BM25 plus cosine similarity over stored vectors | Small, transparent and explainable |
-| Embeddings | `paraphrase-multilingual-MiniLM-L12-v2` via `fastembed` | Free, runs on CPU, supports Hindi |
+| Language model | Google Gemini through an OpenAI-compatible API | Writes the answer from the passages; can be swapped by changing three settings |
+| Embeddings | `paraphrase-multilingual-MiniLM-L12-v2` via `fastembed` (optional) | Free, runs on CPU, supports Hindi |
 | Documents | `pypdf`, `python-docx` (and a vision model for scans) | PDF, Word and scanned pages |
 | Sign-in | JWT tokens, `scrypt` password hashing | Standard and secure |
 | Frontend | React 19, Vite | Small, fast single-page app |
@@ -173,7 +177,7 @@ How to read this honestly:
 - The test set is small (19 questions) and the documents are short, so treat it as a demonstration of the method, not a guarantee for real MPOnline documents.
 - While reading the first test run, a real bug in sentence selection was found and fixed (and a regression test added). Test results before and after: 14/19 and 15/19. The threshold was chosen on the dev half only.
 - The requirements document sets a target of at least 90% answered questions and 85% relevant retrieval. Retrieval reached 85% here; overall answer correctness (79%) is below 90%, and the four remaining misses are listed in [evaluation/RESULTS.md](evaluation/RESULTS.md).
-- No paid AI service was used, so results are repeatable. A larger model writing the answers would likely help the reworded questions most.
+- These scores were measured with the local embedding model and no language model, so they are repeatable. The live site uses keyword search plus Gemini instead, and was checked by hand on sample questions, not scored.
 
 ## 7. Run it locally
 
@@ -234,7 +238,7 @@ To repeat the evaluation: `python evaluation/evaluate.py` (add `--tune` to compa
 
 `render.yaml` describes one web service that builds the chat page and serves it with the API, plus a PostgreSQL database. Set the variables above under the service's **Environment** tab. Without a PostgreSQL `DATABASE_URL`, everything stored is erased on each restart or deploy.
 
-The deployment installs `requirements.txt` only, because the free plan may not have enough memory for the local model. It therefore uses keyword search unless an AI key with `LLM_EMBEDDING_MODEL` is set. Use `requirements-ai.txt` on a plan with at least 1 GB of memory to get hybrid search.
+The deployment installs `requirements.txt` only, because the free plan does not have enough memory for the local model. The live site therefore uses keyword search plus the language model (set `LLM_API_KEY`, `LLM_BASE_URL` and `LLM_MODEL` for any OpenAI-compatible API such as Gemini). Use `requirements-ai.txt` on a plan with at least 1 GB of memory to get full hybrid search.
 
 `render.yaml` sets `SEED_SAMPLES=true`, so the six sample documents are published automatically when the database is empty. Remove that setting before using real documents.
 
