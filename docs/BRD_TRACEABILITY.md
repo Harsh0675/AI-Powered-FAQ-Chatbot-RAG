@@ -28,11 +28,11 @@ This table checks every requirement group in the [Business Requirements Document
 | FR-GRV-01 | Category, description, location, attachments | Partly | **No attachments.** |
 | FR-GRV-02 to 05 | Ticket number, tracking, anonymous, officer updates | Met | `test_grievance_flow` |
 | FR-GRV-06 | Five-point scale or thumbs | Met | Thumbs up and down |
-| FR-GRV-07 | Optional text comment on feedback | Partly | The API stores a comment. **The chat screen has no comment box.** |
+| FR-GRV-07 | Optional text comment on feedback | Met | After a rating, the chat offers an optional comment. `test_feedback_is_tied_to_its_session` covers the API. |
 | FR-GRV-08 | Negative feedback flagged for expert | Met | "Answers marked not helpful" queue |
-| FR-ANL-01 | Daily and weekly volumes | Partly | Daily only |
+| FR-ANL-01 | Daily and weekly volumes | Met | Per day and per week (weeks start on Monday). `test_analytics_by_category_and_week` |
 | FR-ANL-02 to 04 | Top topics, unanswered, feedback, volumes | Met | `test_analytics_and_export_have_no_personal_text` |
-| FR-ANL-05 | Filter by date range and category | Partly | **Date range only, no category filter** |
+| FR-ANL-05 | Filter by date range and category | Met | A category view counts questions answered from that category's documents and its grievances. Expert requests and unanswered questions have no category, so they are left out. |
 | FR-ANL-06 | No sensitive data in analytics | Met | Same test |
 | FR-ANL-07 | CSV or PDF export | Met | CSV (priority was Could) |
 
@@ -79,8 +79,7 @@ Met: BRD, React frontend, FastAPI backend, source-linked chatbot, escalation and
 
 ## Biggest gaps to mention honestly
 
-1. No comment box on answer feedback (the data field exists).
-2. No category filter or weekly view in analytics.
-3. No attachments on grievances, no malware scan.
-4. OCR never tried on a real scan.
-5. No data deletion screen, no backup procedure.
+1. No attachments on grievances, no malware scan.
+2. OCR never tried on a real scan.
+3. No data deletion screen, no backup procedure.
+4. Analytics categories skip expert requests and unanswered questions, because those have no category.

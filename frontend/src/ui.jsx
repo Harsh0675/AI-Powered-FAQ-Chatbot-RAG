@@ -13,6 +13,8 @@ const HINDI = {
   "Strong match": "मज़बूत मेल", "Possible match": "संभावित मेल",
   "The words and the meaning of your question both match this document.": "आपके प्रश्न के शब्द और अर्थ दोनों इस दस्तावेज़ से मेल खाते हैं।",
   "Only the words or only the meaning matched. Please check the source.": "केवल शब्द या केवल अर्थ मेल खाया। कृपया स्रोत जाँच लें।",
+  "Add a comment (optional)": "टिप्पणी जोड़ें (वैकल्पिक)", "Send comment": "टिप्पणी भेजें", "Skip": "छोड़ें",
+  "Thank you for your comment.": "आपकी टिप्पणी के लिए धन्यवाद।",
   "Looking for an answer": "उत्तर खोजा जा रहा है",
   "Question": "प्रश्न", "Name (optional)": "नाम (वैकल्पिक)", "Contact (optional)": "संपर्क (वैकल्पिक)",
   "Send to expert": "विशेषज्ञ को भेजें", "Cancel": "रद्द करें", "Done": "हो गया",

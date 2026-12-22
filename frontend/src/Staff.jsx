@@ -234,12 +234,13 @@ function Ticket({ item, title, options, field, label, save, children }) {
 }
 
 function Analytics({ token }) {
-  const [range, setRange] = useState({ start: "", end: "" });
+  const [range, setRange] = useState({ start: "", end: "", category: "" });
+  const [categories, setCategories] = useState([]);
   const query = () => new URLSearchParams(Object.entries(range).filter(([, v]) => v)).toString();
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   const load = () => api(`/admin/analytics?${query()}`, { token }).then(setData).catch((e) => setError(e.message));
-  useEffect(() => { load(); }, []);
+  useEffect(() => { load(); api("/config").then((c) => setCategories(c.categories)).catch(() => {}); }, []);
 
   async function download() {
     try {
@@ -256,15 +257,23 @@ function Analytics({ token }) {
       <div className="row">
         <label>From<input type="date" value={range.start} onChange={(e) => setRange({ ...range, start: e.target.value })} /></label>
         <label>To<input type="date" value={range.end} onChange={(e) => setRange({ ...range, end: e.target.value })} /></label>
+        <label>Category
+          <select value={range.category} onChange={(e) => setRange({ ...range, category: e.target.value })}>
+            <option value="">All</option>
+            {categories.map((c) => <option key={c}>{c}</option>)}
+          </select>
+        </label>
         <button onClick={load}>Apply</button>
         <button onClick={download}>Export CSV</button>
       </div>
+      {range.category && <p className="note">A category view counts questions answered from that category's documents and its grievances. Expert requests and unanswered questions have no category, so they are left out.</p>}
       {error && <p role="alert">{error}</p>}
       {data && (
         <>
           <p>{data.from} to {data.to}: {data.questions} question(s), {data.answered} answered.</p>
           <Counts title="Feedback" values={data.feedback} />
           <Counts title="Questions per day" values={data.per_day} />
+          <Counts title="Questions per week (week starting Monday)" values={data.per_week} />
           <Counts title="Top topics" values={data.topics} />
           <Counts title="Expert requests by status" values={data.escalations} />
           <Counts title="Grievances by status" values={data.grievances} />

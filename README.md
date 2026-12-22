@@ -3,7 +3,7 @@
 [![CI](https://github.com/Harsh0675/AI-Powered-FAQ-Chatbot-RAG/actions/workflows/ci.yml/badge.svg)](https://github.com/Harsh0675/AI-Powered-FAQ-Chatbot-RAG/actions/workflows/ci.yml)
 ![Python 3.13](https://img.shields.io/badge/python-3.13-blue)
 ![React 19](https://img.shields.io/badge/react-19-61dafb)
-![Tests](https://img.shields.io/badge/tests-29%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-30%20passing-brightgreen)
 
 A chatbot that answers citizens' questions about MPOnline services **only from approved documents**, shows the **source** of every answer and how **confident** it is, understands **English and Hindi**, and hands anything it cannot answer to a human expert.
 
@@ -23,7 +23,7 @@ A chatbot that answers citizens' questions about MPOnline services **only from a
 | **Languages** | English and Hindi (question and interface) |
 | **Measured** | 47% → 79% correct on 19 held-out questions; right document found 31% → 85% |
 | **Stack** | FastAPI, SQLAlchemy, React 19, Vite, SQLite or PostgreSQL |
-| **Quality** | 29 automated tests, GitHub Actions CI |
+| **Quality** | 30 automated tests, GitHub Actions CI |
 
 ### Try these questions
 
@@ -64,7 +64,7 @@ A plain chatbot built on a language model can sound confident while inventing a 
 ## 2. Features
 
 **For citizens**
-- Chat with source-cited answers, suggested questions, follow-up questions ("what is *its* fee?"), and feedback (helpful or not).
+- Chat with source-cited answers, suggested questions, follow-up questions ("what is *its* fee?"), and feedback (helpful or not, with an optional comment).
 - English and Hindi: ask in either language; the interface also switches to Hindi, with dark mode and larger text.
 - A **Strong match / Possible match** badge on each answer. A broad topic such as "certificates" quotes every matching document, each with its own source.
 - *Ask an Expert* and *Grievance* forms, each giving a reference number that can be tracked.
@@ -72,7 +72,7 @@ A plain chatbot built on a language model can sound confident while inventing a 
 
 **For staff** (roles: user, expert, officer, admin)
 - Upload PDF, DOCX, TXT, MD or scanned images; review, publish and retire documents. A new version replaces the old one.
-- Queues for expert requests and grievances, flagged (unhelpful) answers, analytics with CSV export, and an audit log.
+- Queues for expert requests and grievances, flagged (unhelpful) answers, analytics (by date range, category and week) with CSV export, and an audit log.
 
 ## 3. What makes this version advanced
 
@@ -226,7 +226,7 @@ cd backend
 & $HOME\faq-venv\Scripts\python.exe -m pytest
 ```
 
-29 tests cover the answer flow, publishing rules, sign-in and roles, privacy of chat history, rate limiting, uploads, analytics, grievances, and the hybrid search (with a fake embedding model so no download is needed). GitHub Actions runs them and builds the frontend on every push.
+30 tests cover the answer flow, publishing rules, sign-in and roles, privacy of chat history, rate limiting, uploads, analytics, grievances, and the hybrid search (with a fake embedding model so no download is needed). GitHub Actions runs them and builds the frontend on every push.
 
 To repeat the evaluation: `python evaluation/evaluate.py` (add `--tune` to compare thresholds on the dev questions).
 
@@ -262,7 +262,7 @@ backend/
     ingest.py        reading documents, chunking, indexing
     llm.py           optional OpenAI-compatible API calls
     models.py        database tables
-  tests/             29 automated tests
+  tests/             30 automated tests
 frontend/src/        React screens: Chat, Grievance, Account, Staff
 evaluation/          sample documents, questions, evaluate.py, RESULTS.md
 docs/                screenshot and viva questions

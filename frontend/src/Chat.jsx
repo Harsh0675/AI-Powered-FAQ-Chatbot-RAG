@@ -14,6 +14,8 @@ export default function Chat({ account, config }) {
   const [pending, setPending] = useState("");
   const [error, setError] = useState("");
   const [expert, setExpert] = useState(null);
+  const [commenting, setCommenting] = useState(null); // id of the answer being commented on
+  const [comment, setComment] = useState("");
 
   async function ensureSession() {
     session.current ??= (await api("/chat/sessions", { method: "POST" })).session_id;
@@ -69,6 +71,21 @@ export default function Chat({ account, config }) {
         body: { session_id: session.current, helpful },
       });
       setMessages((list) => list.map((m) => (m.id === id ? { ...m, helpful } : m)));
+      setCommenting(id);
+      setComment("");
+    });
+  }
+
+  function sendComment(m) {
+    run(async () => {
+      if (comment.trim()) {
+        await api(`/chat/messages/${m.id}/feedback`, {
+          method: "POST",
+          body: { session_id: session.current, helpful: m.helpful, comment: comment.trim() },
+        });
+        setMessages((list) => list.map((x) => (x.id === m.id ? { ...x, commented: true } : x)));
+      }
+      setCommenting(null);
     });
   }
 
@@ -133,6 +150,14 @@ export default function Chat({ account, config }) {
                   )}
                 </div>
               )}
+              {commenting === m.id && (
+                <form className="row comment" onSubmit={(e) => { e.preventDefault(); sendComment(m); }}>
+                  <input aria-label={t("Add a comment (optional)")} placeholder={t("Add a comment (optional)")}
+                    maxLength={1000} value={comment} onChange={(e) => setComment(e.target.value)} />
+                  <button>{comment.trim() ? t("Send comment") : t("Skip")}</button>
+                </form>
+              )}
+              {m.commented && commenting !== m.id && <p className="note">{t("Thank you for your comment.")}</p>}
             </div>
           </div>
         ))}

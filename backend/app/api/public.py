@@ -118,7 +118,8 @@ def ask(body: Question, request: Request, user=Depends(current_user), db: Sessio
                 key = (chunk.document_id, chunk.page)
                 if key not in seen:
                     seen.add(key)
-                    sources.append({"title": chunk.document.title, "page": chunk.page, "excerpt": chunk.text[:300]})
+                    sources.append({"title": chunk.document.title, "page": chunk.page, "excerpt": chunk.text[:300],
+                                    "category": chunk.document.category})
             sources[0]["confidence"] = confidence
     message = Message(session_id=body.session_id, question=question, answer=text,
                       answered=answered, kind=kind, sources=sources)

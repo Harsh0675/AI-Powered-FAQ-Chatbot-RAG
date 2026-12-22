@@ -1,3 +1,5 @@
+from datetime import date
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -263,3 +265,32 @@ def test_a_topic_shared_by_two_documents_quotes_both(tmp_path):
     assert "yearly earnings" in broad["answer"] and "domicile certificate" in broad["answer"].lower()
     narrow = ask(client, sid, "What is the fee for an income certificate?")
     assert [s["title"] for s in narrow["sources"]] == ["Income certificate"]
+
+
+def test_analytics_by_category_and_week(client):
+    def publish(title, category, text):
+        doc = client.post("/api/admin/documents", headers=ADMIN, files={"file": (f"{title}.txt", text)},
+                          data={"title": title, "category": category}).json()
+        set_status(client, doc["id"], "publish")
+
+    publish("Domicile rules", "Certificates", b"The domicile certificate application fee is 40 rupees.")
+    publish("Admit card", "Examinations", b"The admit card can be downloaded seven days before the examination.")
+    sid = session_id(client)
+    ask(client, sid, "What is the domicile certificate fee?")
+    ask(client, sid, "When can I download the admit card?")
+    ask(client, sid, "Passport renewal?")
+    client.post("/api/grievances", json={"category": "Examinations", "description": "Late", "location": "Bhopal"})
+
+    everything = client.get("/api/admin/analytics", headers=ADMIN).json()
+    assert everything["questions"] == 3
+    assert list(everything["per_week"].values()) == [3]
+    monday = date.fromisoformat(next(iter(everything["per_week"])))
+    assert monday.weekday() == 0
+
+    certificates = client.get("/api/admin/analytics?category=Certificates", headers=ADMIN).json()
+    assert certificates["questions"] == 1 and list(certificates["topics"]) == ["Domicile rules"]
+    assert certificates["grievances"] == {}
+    exams = client.get("/api/admin/analytics?category=Examinations", headers=ADMIN).json()
+    assert exams["questions"] == 1 and exams["grievances"] == {"open": 1}
+    assert client.get("/api/admin/analytics?category=Nonsense", headers=ADMIN).status_code == 422
+    assert "per_week" in client.get("/api/admin/analytics.csv?category=Certificates", headers=ADMIN).text

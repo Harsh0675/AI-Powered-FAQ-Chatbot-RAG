@@ -88,3 +88,6 @@ td button, td select { padding: 4px 8px; }
   .staff { grid-template-columns: 1fr; }
   .staff > nav { flex-direction: row; }
 }
+
+.note { font-size: .875rem; opacity: .8; margin: 6px 0 0; }
+.comment { margin: 8px 0 0; }

@@ -138,7 +138,13 @@ def update_grievance(item_id: int, body: GrievanceUpdate, actor: str = Depends(o
     return {"ticket": item.ticket, "status": item.status, "history": item.history}
 
 
-def summarise(db: Session, start: date | None, end: date | None) -> dict:
+def known_category(category: str | None) -> str | None:
+    if category and category not in CATEGORIES:
+        raise HTTPException(422, "Unknown category.")
+    return category or None
+
+
+def summarise(db: Session, start: date | None, end: date | None, category: str | None = None) -> dict:
     end = end or now().date()
     start = start or end - timedelta(days=29)
     low, high = datetime.combine(start, time.min), datetime.combine(end, time.max)
@@ -147,37 +153,49 @@ def summarise(db: Session, start: date | None, end: date | None) -> dict:
         return db.scalars(select(model).where(model.created_at >= low, model.created_at <= high)).all()
 
     messages = between(Message)
+    grievances = between(Grievance)
+    escalations = between(Escalation)
+    if category:
+        # Only an answered question knows its category (that of the document it came from).
+        # Expert requests are not categorised, so they are left out of a category view.
+        messages = [m for m in messages if m.sources and m.sources[0].get("category") == category]
+        grievances = [g for g in grievances if g.category == category]
+        escalations = []
     questions = [m for m in messages if m.kind == "question"]
+    weeks = Counter((m.created_at.date() - timedelta(days=m.created_at.weekday())).isoformat() for m in questions)
     return {
-        "from": start.isoformat(), "to": end.isoformat(),
+        "from": start.isoformat(), "to": end.isoformat(), "category": category,
         "questions": len(questions),
         "answered": sum(m.answered for m in questions),
         "feedback": {"positive": sum(m.helpful is True for m in messages),
                      "negative": sum(m.helpful is False for m in messages),
                      "none": sum(m.helpful is None for m in questions)},
         "per_day": dict(sorted(Counter(m.created_at.date().isoformat() for m in questions).items())),
+        "per_week": dict(sorted(weeks.items())),
         "topics": dict(Counter(m.sources[0]["title"] for m in questions if m.sources).most_common(5)),
         "unanswered": [q for q, _ in Counter(m.question for m in questions if not m.answered).most_common(10)],
-        "escalations": dict(Counter(e.status for e in between(Escalation))),
-        "grievances": dict(Counter(g.status for g in between(Grievance))),
+        "escalations": dict(Counter(e.status for e in escalations)),
+        "grievances": dict(Counter(g.status for g in grievances)),
     }
 
 
 @router.get("/analytics", dependencies=[Depends(admin)])
-def analytics(start: date | None = None, end: date | None = None, db: Session = Depends(get_db)):
-    return summarise(db, start, end)
+def analytics(start: date | None = None, end: date | None = None, category: str | None = None,
+              db: Session = Depends(get_db)):
+    return summarise(db, start, end, known_category(category))
 
 
 @router.get("/analytics.csv", dependencies=[Depends(admin)])
-def analytics_csv(start: date | None = None, end: date | None = None, db: Session = Depends(get_db)):
+def analytics_csv(start: date | None = None, end: date | None = None, category: str | None = None,
+                  db: Session = Depends(get_db)):
     """Counts only: no question text or personal details leave in the export."""
-    data = summarise(db, start, end)
+    data = summarise(db, start, end, known_category(category))
     out = io.StringIO()
     writer = csv.writer(out)
     writer.writerow(["metric", "name", "value"])
     for key in ("questions", "answered"):
         writer.writerow([key, "", data[key]])
-    for key in ("feedback", "per_day", "topics", "escalations", "grievances"):
+    for key in ("feedback", "per_day", "per_week", "topics", "escalations", "grievances"):
         for name, value in data[key].items():
             # Stop spreadsheet programs treating a title as a formula.
             writer.writerow([key, f"'{name}" if str(name)[:1] in "=+-@" else name, value])
