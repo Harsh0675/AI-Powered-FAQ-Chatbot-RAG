@@ -95,7 +95,7 @@ Keyword search is precise but misses reworded questions. Meaning search handles 
 | Language model | Google Gemini through an OpenAI-compatible API | Writes the answer from the passages; replaceable by another model |
 | Documents | pypdf, python-docx, a vision model for scans | Reads PDF, Word, text and scanned pages |
 | Security | JWT sign-in, scrypt password hashing, roles, rate limiting | Restricts staff screens to authorised users |
-| Testing | pytest (34 tests), GitHub Actions | Automated tests on every code change |
+| Testing | pytest (36 tests), GitHub Actions | Automated tests on every code change |
 | Hosting | Render (web service and PostgreSQL) | Public deployment, updated automatically from GitHub |
 
 ## 9. Targets and Results
@@ -108,7 +108,7 @@ Testing used six invented sample documents and 19 questions that were not used d
 | Questions handled correctly overall | 90% or more | 79% (15 of 19) | Not met |
 | Out-of-scope questions refused | All | 6 of 6 | Met |
 | Every answer shows its source | 100% | Yes | Met |
-| Automated tests | All pass | 34 of 34 | Met |
+| Automated tests | All pass | 36 of 36 | Met |
 | Live system available | Yes | Deployed on Render | Met |
 
 The main gap is reworded and Hindi questions. Keyword-only search handled 47% of questions correctly; adding meaning search raised this to 79%. A requirement-by-requirement check against the detailed requirements is in docs/BRD_TRACEABILITY.md.

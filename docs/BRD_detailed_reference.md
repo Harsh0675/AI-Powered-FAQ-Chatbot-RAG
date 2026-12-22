@@ -326,7 +326,7 @@ The table lists the technologies used in the implemented system. They satisfy th
 | Language model | Google Gemini through an OpenAI-compatible API (any compatible model can be used) | Writes answers from retrieved passages only; reads scanned pages (OCR); rewrites vague questions into search keywords |
 | Document ingestion | pypdf, python-docx, Pillow | PDF, DOCX, TXT and scanned image uploads, chunking with overlap and page metadata |
 | Security | PyJWT tokens, scrypt password hashing, role-based access, rate limiting | Citizen, expert, officer and admin roles; sign-in; abuse protection |
-| Testing and CI | pytest (34 tests), GitHub Actions | Automated tests and frontend build on every push |
+| Testing and CI | pytest (36 tests), GitHub Actions | Automated tests and frontend build on every push |
 | Hosting | Render web service and managed PostgreSQL, render.yaml blueprint, GitHub | Live deployment at mponline-faq-chatbot.onrender.com with automatic deploys from main |
 
 ## 15. Security and Privacy Requirements

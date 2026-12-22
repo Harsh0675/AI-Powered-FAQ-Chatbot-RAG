@@ -315,3 +315,39 @@ def test_analytics_by_category_and_week(client):
     assert exams["questions"] == 1 and exams["grievances"] == {"open": 1}
     assert client.get("/api/admin/analytics?category=Nonsense", headers=ADMIN).status_code == 422
     assert "per_week" in client.get("/api/admin/analytics.csv?category=Certificates", headers=ADMIN).text
+
+
+def test_busy_model_is_retried(monkeypatch):
+    import httpx
+    from app import llm
+
+    calls = []
+
+    def fake_post(settings, path, payload, timeout=30):
+        calls.append(1)
+        if len(calls) < 3:
+            raise httpx.HTTPStatusError("busy", request=httpx.Request("POST", "http://x"),
+                                        response=httpx.Response(503, text="high demand"))
+        return {"choices": [{"message": {"content": " ok "}}]}
+
+    monkeypatch.setattr(llm, "_post", fake_post)
+    monkeypatch.setattr(llm.time, "sleep", lambda seconds: None)
+    assert llm.chat(Settings(), [{"role": "user", "content": "hi"}]) == "ok"
+    assert len(calls) == 3
+
+
+def test_wrong_model_name_is_not_retried(monkeypatch):
+    import httpx
+    from app import llm
+
+    calls = []
+
+    def fake_post(settings, path, payload, timeout=30):
+        calls.append(1)
+        raise httpx.HTTPStatusError("gone", request=httpx.Request("POST", "http://x"),
+                                    response=httpx.Response(404, text="model not found"))
+
+    monkeypatch.setattr(llm, "_post", fake_post)
+    monkeypatch.setattr(llm.time, "sleep", lambda seconds: None)
+    assert llm.chat(Settings(), [{"role": "user", "content": "hi"}]) is None
+    assert len(calls) == 1

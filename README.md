@@ -3,7 +3,7 @@
 [![CI](https://github.com/Harsh0675/AI-Powered-FAQ-Chatbot-RAG/actions/workflows/ci.yml/badge.svg)](https://github.com/Harsh0675/AI-Powered-FAQ-Chatbot-RAG/actions/workflows/ci.yml)
 ![Python 3.13](https://img.shields.io/badge/python-3.13-blue)
 ![React 19](https://img.shields.io/badge/react-19-61dafb)
-![Tests](https://img.shields.io/badge/tests-34%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-36%20passing-brightgreen)
 
 A chatbot that answers citizens' questions about MPOnline services **only from approved documents**, shows the **source** of every answer and how **confident** it is, understands **English and Hindi**, and hands anything it cannot answer to a human expert.
 
@@ -23,7 +23,7 @@ A chatbot that answers citizens' questions about MPOnline services **only from a
 | **Languages** | English and Hindi (question and interface) |
 | **Measured** | 47% → 79% correct on 19 held-out questions; right document found 31% → 85% |
 | **Stack** | FastAPI, SQLAlchemy, React 19, Vite, SQLite or PostgreSQL |
-| **Quality** | 34 automated tests, GitHub Actions CI |
+| **Quality** | 36 automated tests, GitHub Actions CI |
 
 ### Try these questions
 
@@ -230,7 +230,7 @@ cd backend
 & $HOME\faq-venv\Scripts\python.exe -m pytest
 ```
 
-34 tests cover the answer flow, publishing rules, sign-in and roles, privacy of chat history, rate limiting, uploads, analytics, grievances, and the hybrid search (with a fake embedding model so no download is needed). GitHub Actions runs them and builds the frontend on every push.
+36 tests cover the answer flow, publishing rules, sign-in and roles, privacy of chat history, rate limiting, uploads, analytics, grievances, and the hybrid search (with a fake embedding model so no download is needed). GitHub Actions runs them and builds the frontend on every push.
 
 To repeat the evaluation: `python evaluation/evaluate.py` (add `--tune` to compare thresholds on the dev questions).
 
@@ -266,7 +266,7 @@ backend/
     ingest.py        reading documents, chunking, indexing
     llm.py           optional OpenAI-compatible API calls
     models.py        database tables
-  tests/             34 automated tests
+  tests/             36 automated tests
 frontend/src/        React screens: Chat, Grievance, Account, Staff
 evaluation/          sample documents, questions, evaluate.py, RESULTS.md
 docs/                screenshot and viva questions
