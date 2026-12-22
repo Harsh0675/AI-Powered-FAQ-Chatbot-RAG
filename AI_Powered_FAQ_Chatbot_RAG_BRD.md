@@ -17,7 +17,7 @@
 
 MPOnline requires an AI-powered FAQ chatbot that provides accurate answers to citizen questions using approved MPOnline service rulebooks and related documents. The chatbot will use retrieval-augmented generation (RAG) to retrieve relevant source passages before generating a response, display source references, and escalate unanswered or sensitive questions to an expert.
 
-The system will support document ingestion, OCR for scanned documents, conversational search, answer feedback, escalation, basic analytics, role-based administration, and grievance registration, feedback submission, and analytics capabilities identified in the project brief.
+The system will support document ingestion, OCR for scanned documents, conversational search, answer feedback, escalation, basic analytics, role-based administration, and grievance registration, as identified in the project brief.
 
 ## 2. Business Objectives
 
@@ -57,7 +57,7 @@ The system will support document ingestion, OCR for scanned documents, conversat
 - Administrator document upload and publishing workflow.
 - Categories for FAQs, grievances, feedback, and escalation.
 - Analytics for popular questions, unanswered questions, and satisfaction.
-- Role-based access for public users, experts, and administrators.
+- Role-based access for public users, experts, support officers, and administrators.
 - JWT-based authentication for protected user actions.
 - REST APIs, React frontend, and FastAPI backend.
 - PostgreSQL persistence and vector storage.

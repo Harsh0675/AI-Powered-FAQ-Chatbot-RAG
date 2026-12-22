@@ -51,7 +51,7 @@ A chatbot that answers citizens' questions about MPOnline services **only from a
 12. [Project structure](#12-project-structure)
 13. [Limitations and future work](#13-limitations-and-future-work)
 
-Also in this repository: the [Business Requirements Document](AI_Powered_FAQ_Chatbot_RAG_BRD.md) ([Word version](AI_Powered_FAQ_Chatbot_RAG_BRD.docx)), the [evaluation results](evaluation/RESULTS.md), [viva questions with answers](docs/VIVA_QA.md) and the [viva presentation](docs/AI_FAQ_Chatbot_Viva.pptx).
+Also in this repository: the [Business Requirements Document](AI_Powered_FAQ_Chatbot_RAG_BRD.md) ([Word version](AI_Powered_FAQ_Chatbot_RAG_BRD.docx)), the [evaluation results](evaluation/RESULTS.md), [BRD requirement-by-requirement check](docs/BRD_TRACEABILITY.md), [viva questions with answers](docs/VIVA_QA.md) and the [viva presentation](docs/AI_FAQ_Chatbot_Viva.pptx).
 
 ---
 
@@ -122,6 +122,26 @@ flowchart LR
     A --> D[(SQLite or PostgreSQL<br>via SQLAlchemy)]
     A --> E[Local embedding model<br>fastembed, optional]
     A -.optional.-> P[OpenAI-compatible AI API<br>answers, embeddings, scan reading]
+```
+
+The tables (from `backend/app/models.py`):
+
+```mermaid
+erDiagram
+    USERS ||--o{ CHAT_SESSIONS : starts
+    USERS ||--o{ GRIEVANCES : files
+    USERS ||--o{ ESCALATIONS : asks
+    DOCUMENTS ||--o{ CHUNKS : "split into"
+    CHAT_SESSIONS ||--o{ MESSAGES : contains
+    CHAT_SESSIONS ||--o{ ESCALATIONS : "context of"
+    USERS { int id string name string email string password_hash string role }
+    DOCUMENTS { int id string title string category int version string status string uploaded_by }
+    CHUNKS { int id int document_id int page text text json embedding }
+    CHAT_SESSIONS { string id int user_id }
+    MESSAGES { int id string session_id text question text answer bool answered json sources bool helpful text comment }
+    ESCALATIONS { int id string reference text question json context string status string assignee text response }
+    GRIEVANCES { int id string ticket string category text description string location string status json history }
+    AUDIT_LOG { int id string actor string action string target }
 ```
 
 | Part | Technology | Why |
