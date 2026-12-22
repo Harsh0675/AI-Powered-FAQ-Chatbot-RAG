@@ -1,5 +1,9 @@
 const store = window.localStorage;
 
+// Every visit or refresh starts at the login page, so a saved sign-in is cleared when the page loads.
+// Signing in still works for the whole time the page stays open.
+store.removeItem("faq-account");
+
 export const auth = {
   get: () => JSON.parse(store.getItem("faq-account") ?? "null"),
   set: (account) => (account ? store.setItem("faq-account", JSON.stringify(account)) : store.removeItem("faq-account")),
