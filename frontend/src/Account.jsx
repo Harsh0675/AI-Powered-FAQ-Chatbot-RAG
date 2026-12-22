@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { api } from "./api.js";
-import { useT } from "./ui.jsx";
+import { Avatar, useT } from "./ui.jsx";
 
 export default function Account({ account, signIn }) {
   const t = useT();
@@ -43,5 +43,26 @@ export default function Account({ account, signIn }) {
       </div>
       {error && <p role="alert">{error}</p>}
     </form>
+  );
+}
+
+// The first page: sign in or create an account, or carry on as a guest.
+export function LoginPage({ signIn, continueAsGuest }) {
+  const t = useT();
+  return (
+    <section className="widget login">
+      <div className="widget-head">
+        <Avatar size={52} ring />
+        <div className="who">
+          <strong>{t("MPOnline Assistant")}</strong>
+          <span className="online"><i aria-hidden="true" />{t("Online now")}</span>
+        </div>
+      </div>
+      <div className="widget-body">
+        <p className="login-lead">{t("Sign in to save your chats and track your grievances.")}</p>
+        <Account account={null} signIn={signIn} />
+        <button className="guest" onClick={continueAsGuest}>{t("Continue as guest")}</button>
+      </div>
+    </section>
   );
 }

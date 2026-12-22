@@ -64,7 +64,7 @@ A plain chatbot built on a language model can sound confident while inventing a 
 ## 2. Features
 
 **For citizens**
-- A chat-widget screen (purple header, assistant avatar, quick-reply buttons) with source-cited answers, suggested questions, follow-up questions ("what is *its* fee?"), and feedback (helpful or not, with an optional comment).
+- A login page that opens first (sign in, create an account, or continue as a guest; staff use their own sign-in), then a chat-widget screen (purple header, assistant avatar, quick-reply buttons) with source-cited answers, suggested questions, follow-up questions ("what is *its* fee?"), and feedback (helpful or not, with an optional comment).
 - English and Hindi: ask in either language; the interface also switches to Hindi, with dark mode and larger text.
 - A **Strong match / Possible match** badge on each answer. A broad topic such as "certificates" quotes every matching document, each with its own source.
 - *Ask an Expert* and *Grievance* forms, each giving a reference number that can be tracked.

@@ -16,6 +16,7 @@ const HINDI = {
   "Add a comment (optional)": "टिप्पणी जोड़ें (वैकल्पिक)", "Send comment": "टिप्पणी भेजें", "Skip": "छोड़ें",
   "Thank you for your comment.": "आपकी टिप्पणी के लिए धन्यवाद।",
   "MPOnline Assistant": "MPOnline सहायक", "Online now": "अभी ऑनलाइन",
+  "Sign in to save your chats and track your grievances.": "अपनी चैट सहेजने और शिकायतों की स्थिति देखने के लिए साइन इन करें।", "Continue as guest": "अतिथि के रूप में जारी रखें",
   "Looking for an answer": "उत्तर खोजा जा रहा है",
   "Question": "प्रश्न", "Name (optional)": "नाम (वैकल्पिक)", "Contact (optional)": "संपर्क (वैकल्पिक)",
   "Send to expert": "विशेषज्ञ को भेजें", "Cancel": "रद्द करें", "Done": "हो गया",
