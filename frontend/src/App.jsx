@@ -40,7 +40,8 @@ function Shell({ toggles }) {
   const [tab, setTab] = useState(() => (window.location.hash === "#staff" ? "staff" : "chat"));
   const [account, setAccount] = useState(auth.get);
   const [config, setConfig] = useState({ categories: [], suggestions: [] });
-  const [guest, setGuest] = useState(() => sessionStorage.getItem("faq-guest") === "1");
+  // Guest mode is held in memory only, so every visit or refresh opens on the login page first.
+  const [guest, setGuest] = useState(false);
 
   useEffect(() => {  // the staff screen has no link: it opens at /#staff
     const onHash = () => window.location.hash === "#staff" && setTab("staff");
@@ -60,12 +61,10 @@ function Shell({ toggles }) {
   }
 
   function leaveGuest() {
-    sessionStorage.removeItem("faq-guest");
     setGuest(false);
   }
 
   function continueAsGuest() {
-    sessionStorage.setItem("faq-guest", "1");
     setGuest(true);
     setTab("chat");
   }
